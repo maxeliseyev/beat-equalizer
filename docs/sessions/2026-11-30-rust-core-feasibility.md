@@ -1,5 +1,8 @@
 # 2026-11-30 — Rust-ядро и volumetric как модуль
 
+Актуальный порядок работ и критерии приёмки — в
+[плане исполнения](../rust-core-execution.md). Ниже — исходное исследование.
+
 ## Context
 
 В соседнем `beat-volumetric` звуковое ядро перенесено на Rust. Нужно было
@@ -1073,7 +1076,8 @@ Track B не стартует: delay остаётся C++. Нужны: gate_A, A
 1. Equalizer этап 2 шаг 7.2 — продуктовый канон, этот документ его не отменяет.
 2. PR 0.1–0.2 — замок контракта онсетов (`contract/onset-vectors/`).
 3. Volumetric A.0–A.3 — услышать Rust в DAW, default ON, удалить C++, отдать `ScheduledGain` + `envelope`.
-4. Track C: C.0 → C.1 → C.3pre → C.3 → C.2/C.4… когда 7.x и A.3 готовы. PDC как у этапа 1. `g_bus` с `global.reference`.
+4. Track C: C.0 → C.1 → C.2 (слуховой gate) → C.3pre → C.3 → C.4…
+   PDC как у этапа 1. `g_bus` с `global.reference`.
 5. Track B — **не в очереди.** Только отдельным будущим решением.
 
 Feasible ≠ should start this sprint. `start_track_B = false`.

@@ -3,6 +3,14 @@
 Формат: [Keep a Changelog](https://keepachangelog.com/). Версия — semver
 `major.minor.patch`. Источник правды: файл `VERSION`. Как бампать: `docs/versioning.md`.
 
+## 0.28.3 — 2026-11-30
+
+### Changed
+
+- Детализирован план интеграции Rust-левелера: контракт онсетов, DAW gate
+  Volumetric, офлайн-экспорт до realtime-превью и критерии проверки PDC.
+  Код обработки не менялся.
+
 ## 0.28.2 — 2026-11-30
 
 ### Changed
