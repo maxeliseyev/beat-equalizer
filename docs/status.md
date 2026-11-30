@@ -4,7 +4,7 @@ Updated: 2026-11-30
 Stage: 2 (редактор в standalone)
 Plan step: архитектура будущего Rust-движка; продуктовый шаг 7.2 не меняется
 Branch: `docs/rust-engine-target`
-PR: draft (`docs/rust-engine-target` → `main`)
+PR: [#54, draft](https://github.com/maxeliseyev/beat-equalizer/pull/54)
 Blockers: нет для 7.2 и Track 0.2
 
 ## Done
