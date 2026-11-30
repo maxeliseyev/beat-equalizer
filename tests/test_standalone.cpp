@@ -5,6 +5,7 @@
 #include "SyntheticKit.h"
 #include "doc/Event.h"
 #include "dsp/AlignmentEngine.h"
+#include "dsp/Coherence.h"
 #include "plugin/ChannelRow.h"
 #include "plugin/Exporter.h"
 #include "plugin/FilePlayer.h"
@@ -14,6 +15,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iomanip>
 #include <iostream>
 #include <memory>
 #include <vector>
@@ -82,7 +84,7 @@ juce::AudioBuffer<float> readWav(const juce::File& file)
 
     juce::AudioBuffer<float> rendered((int) reader->numChannels,
                                       (int) reader->lengthInSamples);
-    reader->read(&rendered, 0, rendered.getNumSamples(), 0, true, true);
+    REQUIRE(reader->read(&rendered, 0, rendered.getNumSamples(), 0, true, true));
     return rendered;
 }
 
@@ -150,6 +152,97 @@ void checkRealKitExport(const juce::File& file, int minimumSamples)
     CHECK_THAT(info.sampleRate, WithinAbs(kRealKitRate, 1.0e-6));
     CHECK(info.numChannels == beat::test::kKitMicCount);
     CHECK(info.numFrames >= minimumSamples);
+}
+
+struct ClosePairMeasurement
+{
+    double coherence;
+    float topPeak;
+    float bottomPeak;
+};
+
+struct ClosePairWindows
+{
+    const int frame = juce::roundToInt(0.001 * beat::kMatchFrameMs * kRealKitRate);
+    const int preRoll = juce::roundToInt(0.001 * beat::kMatchPreRollMs * kRealKitRate);
+    const int searchEnd = frame + juce::roundToInt(0.001 * beat::kMaxDelayMs * kRealKitRate)
+                          + beat::kInterpolatorLatencySamples;
+};
+
+std::vector<int> closePairHits(const beat::doc::Document& doc, int samples)
+{
+    using namespace beat::test;
+    const ClosePairWindows windows;
+    std::vector<int> hits;
+    for (const auto& event : doc.events())
+    {
+        if (event.referenceChannel != kSnareTop || !event.channels[kSnareTop].present
+            || !event.channels[kSnareBottom].present || !doc.delays().has(event.id, kSnareTop)
+            || !doc.delays().has(event.id, kSnareBottom))
+            continue;
+
+        const int time = juce::roundToInt(event.timeSamples);
+        if (time >= 2 * windows.preRoll && time + windows.searchEnd + windows.frame <= samples)
+            hits.push_back(time);
+    }
+    return hits;
+}
+
+std::vector<ClosePairMeasurement> measureClosePair(const juce::AudioBuffer<float>& audio,
+                                                   const std::vector<int>& hits)
+{
+    using namespace beat::test;
+    const ClosePairWindows windows;
+    beat::Coherence coherence(beat::fftOrderFor(windows.frame));
+    std::vector<ClosePairMeasurement> metrics;
+    for (const int hit : hits)
+    {
+        // Re-anchor on the top mic in each render; absolute delays differ across modes.
+        const int searchStart = hit - windows.preRoll;
+        const int searchEnd = hit + windows.searchEnd;
+        const int anchor = peakIndex(audio, kSnareTop, searchStart, searchEnd);
+        const int start = anchor - windows.preRoll;
+        coherence.setPair(audio.getReadPointer(kSnareTop, start),
+                          audio.getReadPointer(kSnareBottom, start), windows.frame, kRealKitRate);
+        const auto topPeak = std::abs(audio.getSample(kSnareTop, anchor));
+        const auto bottomPeak = audio.getMagnitude(kSnareBottom, searchStart,
+                                                   searchEnd - searchStart);
+        metrics.push_back({ coherence.measureRaw(), topPeak, bottomPeak });
+    }
+    return metrics;
+}
+
+void printClosePair(const char* label,
+                    const std::vector<ClosePairMeasurement>& metrics,
+                    const std::vector<ClosePairMeasurement>& aligned,
+                    const std::vector<int>& hits,
+                    double startSec)
+{
+    std::vector<double> coherence;
+    std::vector<double> delta;
+    double lowestPeakDb = 0.0;
+    size_t worst = 0;
+    for (size_t i = 0; i < metrics.size(); ++i)
+    {
+        const auto& row = metrics[i];
+        coherence.push_back(row.coherence);
+        delta.push_back(100.0 * (row.coherence - aligned[i].coherence));
+        if (delta.back() < delta[worst])
+            worst = i;
+
+        REQUIRE(row.topPeak > 0.0f);
+        REQUIRE(row.bottomPeak > 0.0f);
+        // Peak level is a flag for audition, not a measure of attack damage.
+        const double ratio = std::min(static_cast<double>(row.topPeak) / aligned[i].topPeak,
+                                      static_cast<double>(row.bottomPeak) / aligned[i].bottomPeak);
+        lowestPeakDb = std::min(lowestPeakDb, 20.0 * std::log10(ratio));
+    }
+
+    std::cout << std::fixed << std::setprecision(2) << label << ": median coherence "
+              << 100.0 * beat::test::medianOf(coherence) << " %, median delta vs static "
+              << beat::test::medianOf(delta) << " pp, worst " << delta[worst] << " pp at "
+              << startSec + hits[worst] / kRealKitRate << " s, largest peak loss vs static "
+              << lowestPeakDb << " dB\n" << std::defaultfloat << std::setprecision(6);
 }
 
 void setSourceRow(beat::doc::SourceChannelDiagnostic& row,
@@ -659,7 +752,7 @@ TEST_CASE("Standalone crossfade export uses fresh joins and preserves the clip s
     monitored.deleteFile();
 }
 
-TEST_CASE("real kit glide export writes comparable static and strength renders",
+TEST_CASE("YAN9 export compares static, glide and crossfade on rendered WAVs",
           "[.real-kit-export][real-kit]")
 {
     const auto dir = beat::test::realKitDir();
@@ -680,7 +773,7 @@ TEST_CASE("real kit glide export writes comparable static and strength renders",
     auto window = readRealKitWindow(dir, startSec, lengthSec);
 
     auto outputDir = juce::File::getSpecialLocation(juce::File::tempDirectory)
-                         .getChildFile("beat-equalizer-real-kit");
+                         .getChildFile("beat-equalizer-yan9-crossfade");
     REQUIRE(outputDir.createDirectory());
 
     const auto input = outputDir.getChildFile("yan9-10s-30s.wav");
@@ -710,6 +803,7 @@ TEST_CASE("real kit glide export writes comparable static and strength renders",
     REQUIRE(detection.valid);
     processor.applyDetection(std::move(detection));
     REQUIRE(processor.canExportGlide());
+    REQUIRE(processor.canExportCrossfade());
 
     const auto sourceStatus = processor.getSourceDiagnosticStatus();
     CHECK(sourceStatus.contains("src Ch 2"));
@@ -719,6 +813,7 @@ TEST_CASE("real kit glide export writes comparable static and strength renders",
     const auto staticFile = outputDir.getChildFile("yan9-static.wav");
     const auto glide50File = outputDir.getChildFile("yan9-glide-50.wav");
     const auto glide100File = outputDir.getChildFile("yan9-glide-100.wav");
+    const auto crossfadeFile = outputDir.getChildFile("yan9-crossfade.wav");
 
     REQUIRE(processor.exportAligned(staticFile).isEmpty());
 
@@ -737,11 +832,19 @@ TEST_CASE("real kit glide export writes comparable static and strength renders",
     REQUIRE(processor.exportGlide(glide100File).isEmpty());
     const auto export100 = processor.getGlideStatus();
 
+    const auto crossfadeError = processor.exportCrossfade(crossfadeFile);
+    INFO(crossfadeError);
+    REQUIRE(crossfadeError.isEmpty());
+    const auto crossfade = readWav(crossfadeFile);
+    REQUIRE(crossfade.getNumSamples() == window.getNumSamples());
+    REQUIRE(crossfade.getNumChannels() == window.getNumChannels());
+    checkRealKitExport(crossfadeFile, window.getNumSamples());
+
     checkRealKitExport(staticFile, window.getNumSamples());
     checkRealKitExport(glide50File, window.getNumSamples());
     checkRealKitExport(glide100File, window.getNumSamples());
 
-    std::cout << "\nYAN9 glide export smoke\n";
+    std::cout << "\nYAN9 crossfade export gate\n";
     std::cout << "source: " << input.getFullPathName().toStdString() << "\n";
     std::cout << "window: " << juce::String(startSec, 1).toStdString() << "-"
               << juce::String(startSec + lengthSec, 1).toStdString() << " s, "
@@ -760,6 +863,18 @@ TEST_CASE("real kit glide export writes comparable static and strength renders",
     std::cout << "export  50: " << export50.toStdString() << "\n";
     std::cout << "preview100: " << preview100.toStdString() << "\n";
     std::cout << "export 100: " << export100.toStdString() << "\n";
+    std::cout << "crossfade: " << processor.getCrossfadeStatus().toStdString() << "\n";
+
+    const auto hits = closePairHits(processor.getDetection().document, window.getNumSamples());
+    REQUIRE_FALSE(hits.empty());
+    std::cout << "snare top/bottom on rendered PCM, " << hits.size() << " matched hits\n";
+    const auto dry = measureClosePair(readWav(input), hits);
+    const auto aligned = measureClosePair(readWav(staticFile), hits);
+    printClosePair("static", aligned, aligned, hits, startSec);
+    printClosePair("dry", dry, aligned, hits, startSec);
+    printClosePair("glide 50", measureClosePair(readWav(glide50File), hits), aligned, hits, startSec);
+    printClosePair("glide100", measureClosePair(readWav(glide100File), hits), aligned, hits, startSec);
+    printClosePair("crossfade", measureClosePair(crossfade, hits), aligned, hits, startSec);
 
     for (int ch = 0; ch < beat::test::kKitMicCount; ++ch)
     {
@@ -772,6 +887,7 @@ TEST_CASE("real kit glide export writes comparable static and strength renders",
     printExport("static", staticFile);
     printExport("glide 50", glide50File);
     printExport("glide100", glide100File);
+    printExport("crossfade", crossfadeFile);
 }
 
 TEST_CASE("export without material says so instead of writing an empty file")
