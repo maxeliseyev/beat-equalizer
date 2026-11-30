@@ -55,8 +55,8 @@ volumetric входит как модуль динамики — на одном
    Volumetric остаётся отдельным продуктом (в том числе гитара, 1–2ch).
 8. **Контракт онсетов сейчас — CSV**, не ABI. Equalizer гоняет
    `contract/onset-vectors/` своим детектором. `beat::doc::Event` и
-   `OnsetEvent` — семантический маппинг (id `int` vs `u64`, время `double`
-   vs `i64`).
+   `OnsetEvent` связывает [семантический контракт импорта](onset-event-mapping.md);
+   внешний ID не становится ID документа.
 9. **Плагин-слой остаётся JUCE/C++.** nih-plug / CLAP-first rewrite
    отвергнут. UI, `FilePlayer`, exporters не портируются.
 10. **Этап 2 не замораживается.** Crossfade, WSOLA при необходимости,

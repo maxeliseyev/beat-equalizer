@@ -3,6 +3,14 @@
 Формат: [Keep a Changelog](https://keepachangelog.com/). Версия — semver
 `major.minor.patch`. Источник правды: файл `VERSION`. Как бампать: `docs/versioning.md`.
 
+## 0.29.1 — 2026-12-01
+
+### Changed
+
+- Зафиксирован семантический контракт импорта онсетов Volumetric: локальные
+  ID документа, явная привязка времени к сессии и сохранение provenance.
+  Runtime-адаптер не добавлялся.
+
 ## 0.29.0 — 2026-11-30
 
 ### Added
