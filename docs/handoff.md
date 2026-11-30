@@ -15,6 +15,8 @@
 | Почему выбрали A, а не B | `sessions/YYYY-MM-DD-<topic>.md` | комментарий в `.cpp`, длинный PR |
 | Решение, которое всплывёт снова | `decisions/<slug>.md` | session note без ADR |
 | Как устроен этап 1 / порядок PR | `plan.md` | копипаста в STATUS |
+| Рамка продукта, этапы 2–4 | `drum-editor-plan.md` | код «на вырост» |
+| Volumetric как модуль, язык ядра | `decisions/rust-core.md` | порт DSP «заодно» с этапом 2 |
 | Рамка продукта, этапы 2+ | `drum-editor-plan.md` | код «на вырост» |
 | Как строить детектор и сегментацию | `detector-design-recommendations.md`, `hit-segmentation-recommendations.md` | plan.md |
 | Инварианты, которые нельзя «улучшить» | корневой `AGENTS.md` | README |
