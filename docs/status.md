@@ -4,7 +4,7 @@ Updated: 2026-11-30
 Stage: 2 (редактор в standalone)
 Plan step: Track 0.1 — контракт онсетов; продуктовый шаг 7.2 не меняется
 Branch: `test/onset-vector-contract`
-PR: draft (`test/onset-vector-contract` → `main`)
+PR: [#53, draft](https://github.com/maxeliseyev/beat-equalizer/pull/53)
 Blockers: нет для 7.2 и Track 0
 
 ## Done
