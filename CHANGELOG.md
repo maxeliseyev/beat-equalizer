@@ -3,6 +3,13 @@
 Формат: [Keep a Changelog](https://keepachangelog.com/). Версия — semver
 `major.minor.patch`. Источник правды: файл `VERSION`. Как бампать: `docs/versioning.md`.
 
+## 0.28.4 — 2026-11-30
+
+### Changed
+
+- Предложен отдельный ADR о самостоятельном Rust-движке: границы с JUCE,
+  поэтапная миграция и критерии удаления C++-реализаций. Порт не запущен.
+
 ## 0.28.3 — 2026-11-30
 
 ### Changed

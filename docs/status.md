@@ -2,36 +2,34 @@
 
 Updated: 2026-11-30
 Stage: 2 (редактор в standalone)
-Plan step: Track 0.1 — контракт онсетов; продуктовый шаг 7.2 не меняется
-Branch: `test/onset-vector-contract`
-PR: [#53, draft](https://github.com/maxeliseyev/beat-equalizer/pull/53)
-Blockers: нет для 7.2 и Track 0
+Plan step: архитектура будущего Rust-движка; продуктовый шаг 7.2 не меняется
+Branch: `docs/rust-engine-target`
+PR: [#54, draft](https://github.com/maxeliseyev/beat-equalizer/pull/54)
+Blockers: нет для 7.2 и Track 0.2
 
 ## Done
 
-- В `main` влиты crossfade renderer и adapter (#46, #48), ADR Rust (#51)
-  и [план исполнения](rust-core-execution.md) (#52, `6924a6d`).
+- В `main` влиты ADR интеграции Volumetric (#51), план исполнения (#52)
+  и C++-baseline онсетов (#53, `6eb2886`).
 
 ## Now
 
-- Track 0.1 готов на ветке: [C++-baseline](../tests/contract/onset-vectors/README.md)
-  на шести общих сценариях, без смены детектора. Release и Debug зелёные.
-- [Заметка сессии](sessions/2026-11-30-onset-vector-contract.md): baseline и
-  долгосрочная цель самостоятельного Rust-движка.
+- На документационной ветке — [ADR-предложение](decisions/rust-engine-target.md)
+  о самостоятельном Rust-движке и [заметка сессии](sessions/2026-11-30-rust-engine-target.md).
+  Реализация alignment-порта не начата. Release и Debug — зелёные.
 
 ## Next
 
 - Продуктовый шаг 7.2: отдельный Standalone `Export crossfade...` поверх
-  adapter и `CrossfadeRenderer`. По Track 0 после тестов — 0.2 (маппинг).
+  adapter и `CrossfadeRenderer`. По Track 0 — 0.2 (маппинг событий).
 
 ## Resume
 
-1. `git fetch && git switch test/onset-vector-contract`
-2. Запустить `make test` и `build/release/tests/beat_tests '[contract]'`.
-3. После merge продолжить по §1 [плана исполнения](rust-core-execution.md).
+1. `git fetch && git switch docs/rust-engine-target`
+2. Проверить предложение отдельно от действующего ADR интеграции: целевая
+   граница, B.0 после crossfade gate, отдельное переключение и удаление.
 
 ## Open
 
-- Интеграция левелера ждёт полного DAW gate и публичного gain API в Volumetric.
-- Долгосрочная цель — самостоятельный Rust-движок с минимумом C++; для
-  снятия текущего ограничения на порт нужен отдельный ADR и критерии перехода.
+- Порт ждёт отдельного принятия архитектуры и выполнения условий старта.
+- Интеграция левелера ждёт DAW gate и публичного gain API в Volumetric.

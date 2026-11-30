@@ -7,6 +7,7 @@ PHAT vs обычная корреляция для полярности, JUCE ta
 очевидный багфикс.
 
 Секции: Context, Decision, Alternatives, Consequences.
-Сверху: **Status** (`accepted` / `superseded` / `deferred`) и дата.
+Сверху: **Status** (`proposed` / `accepted` / `superseded` / `deferred`) и дата.
+`proposed` означает, что действующий канон и очередь работ ещё не меняются.
 
 Superseded ADR не удалять — в шапке ссылка на тот, что заменил.
