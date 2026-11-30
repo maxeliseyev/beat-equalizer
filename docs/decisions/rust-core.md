@@ -3,7 +3,8 @@
 Status: accepted  
 Date: 2026-11-30
 
-Полный план, карта крейтов, таблица проблем и очередь PR:
+Актуальная очередь PR и критерии приёмки: [план исполнения](../rust-core-execution.md).
+Исходное исследование и карта крейтов:
 `docs/sessions/2026-11-30-rust-core-feasibility.md`.
 Прецедент в volumetric: `../beat-volumetric/docs/decisions/0002-rust-core.md`
 (если checkout рядом).
@@ -56,8 +57,8 @@ volumetric входит как модуль динамики — на одном
    vs `i64`).
 9. **Плагин-слой остаётся JUCE/C++.** nih-plug / CLAP-first rewrite
    отвергнут. UI, `FilePlayer`, exporters не портируются.
-10. **Этап 2 не замораживается.** Шаги 7.2–7.8 (`Export crossfade...`,
-    YAN9, WSOLA, sidecar, RPP) пишутся на C++.
+10. **Этап 2 не замораживается.** Crossfade, WSOLA при необходимости,
+    sidecar и ручная правка пишутся на C++. RPP остаётся delivery этапа 4.
 
 Инварианты `AGENTS.md` 1–18 сменой языка не вырезаются.
 
@@ -85,8 +86,9 @@ volumetric входит как модуль динамики — на одном
 2. Track 0 — тест `[contract]` на `onset-vectors` в equalizer, без Rust.
 3. Volumetric: услышать Rust в DAW, default ON, удалить C++-копию, публичный
    `ScheduledGain` + `envelope` (без детектора и без 56 мс).
-4. Track C в equalizer: ffi → офлайн динамика → нарезка `processBlock`
-   (стадия 3 = passthrough) → opt-in превью. Default `levelerMode = off`.
+4. Track C в equalizer: ffi → офлайн gain-план и слуховой gate экспорта
+   → нарезка `processBlock` (стадия 3 = passthrough) → opt-in превью на
+   стемах → linked kit-bus. Default `levelerMode = off`.
 
 Не делать без нового ADR: порт `FractionalDelay` / `GccPhat` / `OnsetAnalysis`;
 FFT в `processBlock`; +56 мс к PDC этапа 1; слияние кодов плагинов;
