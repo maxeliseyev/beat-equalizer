@@ -1,0 +1,7 @@
+scenario,frame_count,hop_samples,window_samples
+kick70_48k,1393,120,960
+kick50_long_44k,1797,110,882
+tom120_96k,1593,240,1920
+kick_ghost_48k,1393,120,960
+snare_decrescendo_88k,1389,221,1764
+hats_8ths_192k,1193,480,3840

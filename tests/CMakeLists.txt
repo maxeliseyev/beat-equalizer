@@ -21,6 +21,7 @@ add_executable(beat_tests
     test_protected_zone.cpp
     test_synthetic_kit.cpp
     test_onset_analysis.cpp
+    test_contract_vectors.cpp
     test_spectral_flux_detector.cpp
     test_cross_mic_match.cpp
     test_real_kit.cpp
@@ -33,6 +34,15 @@ target_link_libraries(beat_tests
         Catch2::Catch2WithMain)
 
 target_compile_features(beat_tests PRIVATE cxx_std_20)
+
+set_property(SOURCE test_contract_vectors.cpp PROPERTY COMPILE_DEFINITIONS
+    BEAT_ONSET_VECTOR_DIR="${CMAKE_CURRENT_SOURCE_DIR}/contract/onset-vectors")
+# The shared signal generator specifies separate multiply/add; production DSP flags are untouched.
+if(MSVC)
+    set_property(SOURCE test_contract_vectors.cpp PROPERTY COMPILE_OPTIONS /fp:strict)
+elseif(CMAKE_CXX_COMPILER_ID MATCHES "^(AppleClang|Clang|GNU)$")
+    set_property(SOURCE test_contract_vectors.cpp PROPERTY COMPILE_OPTIONS -ffp-contract=off)
+endif()
 
 add_test(NAME beat_tests COMMAND beat_tests)
 

@@ -2,34 +2,36 @@
 
 Updated: 2026-11-30
 Stage: 2 (редактор в standalone)
-Plan step: этап 2, шаг 7.2 — Standalone `Export crossfade...`
-Branch: `docs/rust-core-execution`
-PR: [#52, draft](https://github.com/maxeliseyev/beat-equalizer/pull/52)
+Plan step: Track 0.1 — контракт онсетов; продуктовый шаг 7.2 не меняется
+Branch: `test/onset-vector-contract`
+PR: draft (`test/onset-vector-contract` → `main`)
 Blockers: нет для 7.2 и Track 0
 
 ## Done
 
-- В `main` влиты crossfade renderer и adapter (#46, #48), продуктовая
-  дорожная карта (#50, `8483dd4`) и ADR Rust (#51, `f510196`).
+- В `main` влиты crossfade renderer и adapter (#46, #48), ADR Rust (#51)
+  и [план исполнения](rust-core-execution.md) (#52, `6924a6d`).
 
 ## Now
 
-- На документационной ветке — [план исполнения интеграции динамики](rust-core-execution.md).
-  Код DSP/doc/plugin не менялся. `make test` и `make CONFIG=debug test`
-  зелёные. Порт alignment DSP не запланирован.
+- Track 0.1 готов на ветке: [C++-baseline](../tests/contract/onset-vectors/README.md)
+  на шести общих сценариях, без смены детектора. Release и Debug зелёные.
+- [Заметка сессии](sessions/2026-11-30-onset-vector-contract.md): baseline и
+  долгосрочная цель самостоятельного Rust-движка.
 
 ## Next
 
-- Продуктовый шаг 7.2: вывести отдельный `Export crossfade...` поверх adapter
-  и `CrossfadeRenderer`. Track 0 можно делать параллельно отдельным PR.
+- Продуктовый шаг 7.2: отдельный Standalone `Export crossfade...` поверх
+  adapter и `CrossfadeRenderer`. По Track 0 после тестов — 0.2 (маппинг).
 
 ## Resume
 
-1. `git fetch && git switch docs/rust-core-execution` — сверить план с ADR.
-2. После merge открыть отдельную ветку от актуального `main` для 7.2 по
-   [дорожной карте](drum-editor-plan.md#этап-2--редактор-события-и-по-ударное-выравнивание).
+1. `git fetch && git switch test/onset-vector-contract`
+2. Запустить `make test` и `build/release/tests/beat_tests '[contract]'`.
+3. После merge продолжить по §1 [плана исполнения](rust-core-execution.md).
 
 ## Open
 
-- Интеграция Rust-левелера ждёт подтверждённого DAW gate и публичного
-  gain API в `beat-volumetric`. Это не блокирует этап 2.
+- Интеграция левелера ждёт полного DAW gate и публичного gain API в Volumetric.
+- Долгосрочная цель — самостоятельный Rust-движок с минимумом C++; для
+  снятия текущего ограничения на порт нужен отдельный ADR и критерии перехода.
