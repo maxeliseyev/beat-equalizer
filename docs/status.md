@@ -4,7 +4,7 @@ Updated: 2026-11-30
 Stage: 2 (редактор в standalone)
 Plan step: 7.2 — Standalone `Export crossfade...`
 Branch: `feat/crossfade-export`
-PR: draft (`feat/crossfade-export` → `main`)
+PR: [#55, draft](https://github.com/maxeliseyev/beat-equalizer/pull/55)
 Blockers: для 7.3 нужен `BEAT_REAL_KIT_DIR` и слуховой прогон
 
 ## Done
