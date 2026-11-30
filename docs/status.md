@@ -4,7 +4,7 @@ Updated: 2026-12-01
 Stage: 2 (редактор в standalone)
 Plan step: Track 0.2 — семантический контракт событий
 Branch: `docs/onset-event-mapping`
-PR: draft (`docs/onset-event-mapping` → `main`)
+PR: [#57, draft](https://github.com/maxeliseyev/beat-equalizer/pull/57)
 Blockers: для завершения 7.3 нужен вердикт инженера на слух
 
 ## Done
