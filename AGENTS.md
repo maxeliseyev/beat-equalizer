@@ -16,6 +16,7 @@
 | Детекция ударов, лестница без сетей | `docs/detector-design-recommendations.md` |
 | Границы удара по микрофонам, что двигать | `docs/hit-segmentation-recommendations.md` |
 | Сборка, форматы, лицензия JUCE | `README.md` |
+| Volumetric как модуль, Rust | `docs/decisions/rust-core.md` |
 | Ветки и PR | `docs/git-workflow.md` |
 
 Не копируй эти документы в чат и не дублируй их в код-комментариях.
@@ -44,6 +45,12 @@ Windows — после стабильного macOS VST3, не в том же PR
 Этапы 2–3 делаются в **standalone-редакторе**. Reaper round-trip и ARA —
 delivery-каналы поверх той же модели, не отдельные реализации редактора.
 Канон: `decisions/editor-in-standalone-ara-is-delivery.md`.
+
+Соседний **Beat Volumetric** (`Bvlt`/`Lvld`) остаётся отдельным 1–2ch
+плагином и входит сюда как модуль динамики (офлайн per-event, затем opt-in
+превью на стемах и kit-bus). Закон усиления — `beat-leveler-core` по git+rev;
+alignment DSP на Rust не портируется без нового ADR. Канон:
+`docs/decisions/rust-core.md`.
 
 ---
 
@@ -282,6 +289,7 @@ Definition of done:
 - как строить детектор ударов → `detector-design-recommendations.md`;
 - где у удара границы и что защищать → `hit-segmentation-recommendations.md`;
 - что за продукт → `drum-editor-plan.md`;
+- volumetric как модуль, язык ядра → `docs/decisions/rust-core.md`;
 - нельзя нарушить → этот файл.
 
 Канон продукта не переписывать сюда. Меняешь поведение этапа 1 — правь

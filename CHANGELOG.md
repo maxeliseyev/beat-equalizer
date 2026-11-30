@@ -3,6 +3,15 @@
 Формат: [Keep a Changelog](https://keepachangelog.com/). Версия — semver
 `major.minor.patch`. Источник правды: файл `VERSION`. Как бампать: `docs/versioning.md`.
 
+## 0.28.2 — 2026-11-30
+
+### Changed
+
+- Зафиксирована композиция с Beat Volumetric: equalizer остаётся
+  `Bteq`/`Algn`, volumetric — отдельный `Bvlt`/`Lvld` и модуль динамики
+  (офлайн per-event, затем opt-in превью). Порт alignment DSP на Rust не
+  стартует. Канон: `docs/decisions/rust-core.md`.
+
 ## 0.28.1 — 2026-09-04
 
 ### Changed
