@@ -2,34 +2,35 @@
 
 Updated: 2026-11-30
 Stage: 2 (редактор в standalone)
-Plan step: архитектура будущего Rust-движка; продуктовый шаг 7.2 не меняется
-Branch: `docs/rust-engine-target`
-PR: [#54, draft](https://github.com/maxeliseyev/beat-equalizer/pull/54)
-Blockers: нет для 7.2 и Track 0.2
+Plan step: 7.2 — Standalone `Export crossfade...`
+Branch: `feat/crossfade-export`
+PR: [#55, draft](https://github.com/maxeliseyev/beat-equalizer/pull/55)
+Blockers: для 7.3 нужен `BEAT_REAL_KIT_DIR` и слуховой прогон
 
 ## Done
 
-- В `main` влиты ADR интеграции Volumetric (#51), план исполнения (#52)
-  и C++-baseline онсетов (#53, `6eb2886`).
+- В `main` влиты crossfade renderer и adapter (#46, #48), контракт
+  онсетов (#53) и [ADR-предложение Rust-движка](decisions/rust-engine-target.md)
+  (#54, `40332a8`).
 
 ## Now
 
-- На документационной ветке — [ADR-предложение](decisions/rust-engine-target.md)
-  о самостоятельном Rust-движке и [заметка сессии](sessions/2026-11-30-rust-engine-target.md).
-  Реализация alignment-порта не начата. Release и Debug — зелёные.
+- Шаг 7.2 готов на ветке: отдельный `Export crossfade...` после Detect.
+  Release, Debug и GUI-тесты зелёные; Release Standalone запускался.
+  [Заметка сессии](sessions/2026-11-30-crossfade-export.md).
 
 ## Next
 
-- Продуктовый шаг 7.2: отдельный Standalone `Export crossfade...` поверх
-  adapter и `CrossfadeRenderer`. По Track 0 — 0.2 (маппинг событий).
+- После 7.2 — шаг 7.3: сравнение static/glide/crossfade на YAN9 и слуховой
+  протокол. Track 0.2 (маппинг событий) независим.
 
 ## Resume
 
-1. `git fetch && git switch docs/rust-engine-target`
-2. Проверить предложение отдельно от действующего ADR интеграции: целевая
-   граница, B.0 после crossfade gate, отдельное переключение и удаление.
+1. `git fetch && git switch feat/crossfade-export`
+2. `make test && make test-gui`; целевой кейс — `[crossfade-export]` в
+   `build/release/tests/beat_gui_tests`.
+3. После merge выполнить 7.3 по [дорожной карте](drum-editor-plan.md#этап-2--редактор-события-и-по-ударное-выравнивание).
 
 ## Open
 
-- Порт ждёт отдельного принятия архитектуры и выполнения условий старта.
-- Интеграция левелера ждёт DAW gate и публичного gain API в Volumetric.
+- ADR Rust-движка пока `proposed`. Alignment-порт не начат.

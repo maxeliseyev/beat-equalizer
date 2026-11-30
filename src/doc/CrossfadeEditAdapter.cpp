@@ -18,7 +18,8 @@ int channelCountOf(const Document& document, int requested)
 bool fillPoint(CrossfadeRenderer::EditPoint& point,
                const Document& document,
                const Event& event,
-               int numChannels)
+               int numChannels,
+               const std::array<bool, kMaxChannels>& excludedChannels)
 {
     point.timeSamples = event.timeSamples;
     point.referenceChannel =
@@ -27,7 +28,7 @@ bool fillPoint(CrossfadeRenderer::EditPoint& point,
     bool any = false;
     for (int ch = 0; ch < numChannels; ++ch)
     {
-        if (!document.delays().has(event.id, ch))
+        if (excludedChannels[static_cast<size_t>(ch)] || !document.delays().has(event.id, ch))
             continue;
 
         point.setDelay(ch, static_cast<float>(document.delays().applied(event.id, ch)));
@@ -69,7 +70,8 @@ CrossfadeEditPlan buildCrossfadeEditPlan(const Document& document,
 
         const bool needsSeed = lastPointEvent != previous->id;
         CrossfadeRenderer::EditPoint seed;
-        if (needsSeed && !fillPoint(seed, document, *previous, numChannels))
+        if (needsSeed
+            && !fillPoint(seed, document, *previous, numChannels, options.excludedChannels))
         {
             ++plan.eventsWithoutDelay;
             ++plan.regionsSkipped;
@@ -79,7 +81,7 @@ CrossfadeEditPlan buildCrossfadeEditPlan(const Document& document,
         CrossfadeRenderer::EditPoint target;
         target.joinStartSamples = region.join.start;
         target.joinEndSamples = region.join.end;
-        if (!fillPoint(target, document, *next, numChannels))
+        if (!fillPoint(target, document, *next, numChannels, options.excludedChannels))
         {
             ++plan.eventsWithoutDelay;
             ++plan.regionsSkipped;

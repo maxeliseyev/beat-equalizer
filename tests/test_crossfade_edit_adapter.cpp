@@ -111,6 +111,32 @@ TEST_CASE("crossfade edit adapter emits a seed point and a joined target point")
     CHECK(target.delaySamples[1] == Approx(0.0f));
 }
 
+TEST_CASE("crossfade edit adapter filters channels without changing raw TDOA")
+{
+    Document doc;
+    const auto source = addSource(doc);
+    addChannels(doc, source, 2);
+    const auto first = doc.addEvent(hit(1000.0, 1200.0));
+    const auto second = doc.addEvent(hit(5000.0, 5200.0));
+    doc.delays().setRaw(first, 0, 0.0);
+    doc.delays().setRaw(first, 1, 50.0);
+    doc.delays().setRaw(second, 1, 80.0);
+
+    CrossfadeEditAdapterOptions options;
+    options.excludedChannels[1] = true;
+    const auto skipped = buildCrossfadeEditPlan(doc, options);
+    CHECK(skipped.editPoints.empty());
+    CHECK(skipped.eventsWithoutDelay == 1);
+
+    doc.delays().setRaw(second, 0, 0.0);
+    const auto plan = buildCrossfadeEditPlan(doc, options);
+    REQUIRE(plan.editPoints.size() == 2);
+    CHECK(plan.editPoints.back().valid[0]);
+    CHECK_FALSE(plan.editPoints.back().valid[1]);
+    CHECK(plan.editPoints.back().delaySamples[0] == Approx(80.0f));
+    CHECK(doc.delays().raw(second, 1) == Approx(80.0));
+}
+
 TEST_CASE("crossfade edit adapter skips regions that have no crossfade budget")
 {
     Document doc;

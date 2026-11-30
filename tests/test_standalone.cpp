@@ -545,6 +545,120 @@ TEST_CASE("glide export uses fresh per-hit delays and reports coherence")
     output.deleteFile();
 }
 
+TEST_CASE("Standalone crossfade export uses fresh joins and preserves the clip shape",
+          "[crossfade-export]")
+{
+    juce::ScopedJuceInitialiser_GUI gui;
+    juce::AudioBuffer<float> source(2, 16000);
+    source.clear();
+    source.setSample(0, 100, 0.25f);
+    source.setSample(0, 1000, 0.75f);
+    source.setSample(1, 1010, 0.50f);
+    source.setSample(0, 12000, 0.75f);
+    source.setSample(1, 12030, 0.50f);
+    const auto input = writeTempWav(source);
+    const auto output = juce::File::createTempFile("wav");
+    const auto monitored = juce::File::createTempFile("wav");
+
+    juce::AudioProcessor::setTypeOfNextNewPlugin(juce::AudioProcessor::wrapperType_Standalone);
+    BeatEqualizerAudioProcessor processor;
+    juce::AudioProcessor::setTypeOfNextNewPlugin(juce::AudioProcessor::wrapperType_Undefined);
+    processor.prepareToPlay(kSampleRate, 128);
+    auto& player = processor.getFilePlayer();
+    REQUIRE(player.load({ input }, kSampleRate).isEmpty());
+
+    std::unique_ptr<juce::AudioProcessorEditor> editor(processor.createEditor());
+    auto* bench = dynamic_cast<BeatEqualizerAudioProcessorEditor*>(editor.get());
+    REQUIRE(bench != nullptr);
+    juce::TextButton* crossfade = nullptr;
+    for (auto* child : editor->getChildren())
+        if (auto* button = dynamic_cast<juce::TextButton*>(child);
+            button != nullptr && button->getButtonText() == "Export crossfade...")
+            crossfade = button;
+    REQUIRE(crossfade != nullptr);
+    CHECK(crossfade->isVisible());
+    CHECK_FALSE(crossfade->getBounds().isEmpty());
+    CHECK(editor->getLocalBounds().contains(crossfade->getBounds()));
+    CHECK_FALSE(crossfade->isEnabled());
+    CHECK(processor.exportCrossfade(output).contains("Run Detect"));
+    CHECK_FALSE(output.existsAsFile());
+
+    auto detection = twoHitDetection(player.getGeneration(), source.getNumSamples());
+    detection.from = 600; // Detect reported session coordinates, not offsets in its window.
+    detection.length -= detection.from;
+    beat::doc::Source stem;
+    stem.sampleRate = kSampleRate;
+    detection.document.addSource(stem);
+
+    auto closeHit = detection.document.events().back();
+    closeHit.timeSamples += 40;
+    for (auto& observation : closeHit.channels)
+    {
+        observation.arrivalSamples += 40;
+        observation.attackEndSamples += 40;
+    }
+    const auto closeId = detection.document.addEvent(closeHit);
+    detection.document.delays().setRaw(closeId, 0, 0.0);
+    detection.document.delays().setRaw(closeId, 1, 30.0);
+    processor.applyDetection(std::move(detection));
+    bench->refreshStatus();
+    CHECK(crossfade->isEnabled());
+
+    // Detect is still fresh, but there are no measured delays on enabled channels.
+    setParameter(processor, beat::channelParamId(0, "enabled"), 0.0f);
+    setParameter(processor, beat::channelParamId(1, "enabled"), 0.0f);
+    CHECK(processor.exportCrossfade(output).contains("No usable crossfade joins"));
+    CHECK_FALSE(output.existsAsFile());
+    setParameter(processor, beat::channelParamId(0, "enabled"), 1.0f);
+    setParameter(processor, beat::channelParamId(1, "enabled"), 1.0f);
+    setParameter(processor, beat::channelParamId(1, "polarity"),
+                 static_cast<float>(beat::PolarityMode::invert));
+    setParameter(processor, "global.glideStrength", 0.0f);
+    CHECK(processor.exportCrossfade(input).contains("loaded source"));
+
+    REQUIRE(processor.exportCrossfade(output).isEmpty());
+    CHECK(processor.getCrossfadeStatus().contains("1 rendered, 1 skipped"));
+    beat::test::WavInfo info {};
+    REQUIRE(beat::test::wavInfoOf(output.getFullPathName().toStdString(), info));
+    CHECK_THAT(info.sampleRate, WithinAbs(kSampleRate, 1.0e-6));
+    CHECK(info.numChannels == 2);
+    CHECK(info.numFrames == source.getNumSamples());
+
+    const auto rendered = readWav(output);
+    CHECK(peakIndex(rendered, 0, 0, 200) == 110 + beat::kInterpolatorLatencySamples);
+    for (const int hit : { 1010, 12030 })
+    {
+        const int aligned = hit + beat::kInterpolatorLatencySamples;
+        CHECK_THAT(rendered.getSample(0, aligned), WithinAbs(0.75f, 1.0e-5f));
+        CHECK_THAT(rendered.getSample(1, aligned), WithinAbs(-0.50f, 1.0e-5f));
+    }
+
+    setParameter(processor, beat::channelParamId(0, "mute"), 1.0f);
+    setParameter(processor, beat::channelParamId(1, "solo"), 1.0f);
+    setParameter(processor, beat::channelParamId(1, "levelDb"), -12.0f);
+    setParameter(processor, beat::channelParamId(1, "pan"), -1.0f);
+    setParameter(processor, "global.monoSum", 1.0f);
+    REQUIRE(processor.exportCrossfade(monitored).isEmpty());
+    const auto rerendered = readWav(monitored);
+    REQUIRE(rerendered.getNumChannels() == rendered.getNumChannels());
+    REQUIRE(rerendered.getNumSamples() == rendered.getNumSamples());
+    for (int ch = 0; ch < rendered.getNumChannels(); ++ch)
+        CHECK(std::equal(rendered.getReadPointer(ch),
+                         rendered.getReadPointer(ch) + rendered.getNumSamples(),
+                         rerendered.getReadPointer(ch)));
+
+    REQUIRE(player.load({ input }, kSampleRate).isEmpty());
+    bench->refreshStatus();
+    CHECK_FALSE(crossfade->isEnabled());
+    CHECK(processor.getCrossfadeStatus().contains("Run Detect"));
+    REQUIRE(output.deleteFile());
+    CHECK(processor.exportCrossfade(output).contains("Run Detect"));
+    CHECK_FALSE(output.existsAsFile());
+
+    input.deleteFile();
+    monitored.deleteFile();
+}
+
 TEST_CASE("real kit glide export writes comparable static and strength renders",
           "[.real-kit-export][real-kit]")
 {
@@ -1466,9 +1580,8 @@ TEST_CASE("the bench row only exists in Standalone")
             if (button->isVisible())
                 ++visibleButtons;
 
-    // Basic/Advanced toggle, Analyze плюс семь кнопок стенда: Load, |<, Play,
-    // Detect, static/glide Export, Audio.
-    REQUIRE(visibleButtons == 10);
+    // Basic/Advanced, Analyze plus eight bench buttons (including three exports).
+    REQUIRE(visibleButtons == 11);
 
     input.deleteFile();
 }

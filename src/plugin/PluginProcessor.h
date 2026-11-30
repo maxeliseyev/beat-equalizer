@@ -107,6 +107,9 @@ public:
     juce::String refreshGlidePreview();
     juce::String exportGlide(const juce::File& file);
     juce::String getGlideStatus() const { return glideStatus; }
+    bool canExportCrossfade() const;
+    juce::String exportCrossfade(const juce::File& file);
+    juce::String getCrossfadeStatus() const;
     // Публично, потому что путь «результат -> параметры» проверяется тестом
     // без message loop; worker зовёт то же самое из handleAsyncUpdate.
     void applyAnalysisResult(const beat::AlignmentEngine::Result& result);
@@ -145,6 +148,10 @@ private:
     void handleAsyncUpdate() override;
 
     void setParameterValue(const juce::String& parameterId, float value);
+    bool isAlignmentEnabled(int channel) const;
+    beat::exporter::ChannelSettings exportSettings(int channel,
+                                                   float samplesPerMs,
+                                                   bool enabled) const;
     float getGlideStrength() const;
     juce::String renderGlide(GlideRun& run, bool previewOnly) const;
     juce::String formatGlideStatus(const juce::String& action,
@@ -187,6 +194,7 @@ private:
     juce::String detectStatus { "Load bench material, then Detect" };
     juce::String sourceDiagnosticStatus { "Source: -" };
     juce::String glideStatus { "Run Detect, then Export glide" };
+    juce::String crossfadeStatus;
     juce::String analysisStatus { "Press Analyze after playing a few bars" };
     float coherenceBefore = 0.0f;
     float coherenceAfter = 0.0f;

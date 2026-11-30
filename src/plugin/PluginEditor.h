@@ -79,6 +79,7 @@ private:
     void setUiMode(UiMode mode);
     void updateUiModeControls();
     void updateUiModeVisibility();
+    int minimumWidth() const;
     void updateEditorSizeForMode();
     bool isAdvancedMode() const;
     ChannelTableMode currentChannelTableMode() const;
@@ -110,11 +111,13 @@ private:
     juce::TextButton playButton { "Play" };
     juce::TextButton exportButton { "Export static..." };
     juce::TextButton glideExportButton { "Export glide..." };
+    juce::TextButton crossfadeExportButton { "Export crossfade..." };
     juce::TextButton audioButton { "Audio..." };
     juce::TextButton detectButton { "Detect" };
     juce::Label glideStrengthLabel;
     juce::Slider glideStrengthSlider;
     juce::Label benchLabel;
+    juce::Label crossfadeStatus;
     OverviewStrip overview;
     juce::Label positionLabel;
     juce::Label deviceLabel;
