@@ -4,7 +4,7 @@ Updated: 2026-12-01
 Stage: 2 (редактор в standalone)
 Plan step: 7.3 — gate crossfade на YAN9
 Branch: `test/yan9-crossfade-gate`
-PR: draft (`test/yan9-crossfade-gate` → `main`)
+PR: [#56, draft](https://github.com/maxeliseyev/beat-equalizer/pull/56)
 Blockers: нужен вердикт инженера на слух
 
 ## Done
