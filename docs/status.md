@@ -4,7 +4,7 @@ Updated: 2026-11-30
 Stage: 2 (редактор в standalone)
 Plan step: этап 2, шаг 7.2 — Standalone `Export crossfade...`
 Branch: `docs/rust-core-execution`
-PR: draft (`docs/rust-core-execution` → `main`)
+PR: [#52, draft](https://github.com/maxeliseyev/beat-equalizer/pull/52)
 Blockers: нет для 7.2 и Track 0
 
 ## Done
