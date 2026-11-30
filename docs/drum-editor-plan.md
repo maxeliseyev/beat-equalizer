@@ -407,11 +407,17 @@ room/OH. Комнатный микрофон можно измерять, но �
 | Порядок | PR | Граница |
 |---|---|---|
 | 7.1 | Adapter `EditRegionPlan -> CrossfadeRenderer::EditPoint` | Только мост документа к DSP и синтетический/GUI-smoke; без новой кнопки и без WSOLA |
-| 7.2 | Standalone `Export crossfade...` | Отдельный export path, статус и тест; не заменять `Export static...` и `Export glide...` |
+| 7.2 | Standalone `Export crossfade...` | После свежего Detect: WAV от общего нуля с исходной длиной, число выполненных/пропущенных стыков. Static и glide остаются отдельными путями. |
 | 7.3 | YAN9 gate для crossfade | Протокол чисел и слуховой smoke; без подгонки порогов под один кит |
 | 7.4 | Decision model `glide / crossfade / WSOLA-needed` | Только расчёт и Advanced diagnostics; ручное переопределение позже |
 | 7.5 | WSOLA primitive в `beat_dsp` | Синтетика: `strength = 0`, атака не меняется, small stretch/compress без дыр |
 | 7.6 | WSOLA на `EditRegion.body` | Offline render по decay regions; crossfade остаётся join-слоем |
+
+`Export crossfade...` использует полную по-ударную коррекцию, независимо от
+ручки Glide. Export обрабатывает весь загруженный клип: до первого стыка
+держит начальную задержку плана, после последнего — последнюю. Дополнительный
+хвост за границей клипа не дописывается. При отсутствии пригодного стыка
+экспорт сообщает причину и не выдаёт другой режим за crossfade.
 
 Наличие всех трёх путей `glide / crossfade / WSOLA` не является gate само по
 себе. Если более простой рендер проходит измерение и слуховую проверку, этап не

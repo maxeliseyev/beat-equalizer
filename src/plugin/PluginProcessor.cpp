@@ -2,6 +2,7 @@
 #include "PluginEditor.h"
 #include "SourceDiagnosticTable.h"
 
+#include "doc/CrossfadeEditAdapter.h"
 #include "doc/ProtectedZone.h"
 #include "dsp/AnalysisState.h"
 #include "dsp/Constants.h"
@@ -33,6 +34,29 @@ void copyIntoPadded(const juce::AudioBuffer<float>& source,
     padded.clear();
     for (int ch = 0; ch < channels; ++ch)
         padded.copyFrom(ch, 0, source, ch, sourceStart, samples);
+}
+
+void applyExportPhase(juce::AudioBuffer<float>& rendered,
+                      double rate,
+                      const std::vector<beat::exporter::ChannelSettings>& settings)
+{
+    const int channels = rendered.getNumChannels();
+    beat::AllpassRotator exportRotator;
+    exportRotator.prepare(rate, channels);
+    for (int ch = 0; ch < channels; ++ch)
+    {
+        const auto& channel = settings[static_cast<size_t>(ch)];
+        exportRotator.setRotation(ch, channel.rotatorHz, channel.rotatorAmount);
+    }
+    exportRotator.snapToTargets();
+
+    for (int ch = 0; ch < channels; ++ch)
+    {
+        const bool invert = settings[static_cast<size_t>(ch)].invert;
+        float* samples = rendered.getWritePointer(ch);
+        for (int i = 0; i < rendered.getNumSamples(); ++i)
+            samples[i] = exportRotator.processSample(ch, invert ? -samples[i] : samples[i]);
+    }
 }
 } // namespace
 
@@ -536,6 +560,7 @@ void BeatEqualizerAudioProcessor::requestDetect()
 void BeatEqualizerAudioProcessor::applyDetection(DetectWorker::Result result)
 {
     detection = std::move(result);
+    crossfadeStatus.clear();
 
     if (!detection.valid)
     {
@@ -663,6 +688,31 @@ juce::AudioProcessorEditor* BeatEqualizerAudioProcessor::createEditor()
     return new BeatEqualizerAudioProcessorEditor(*this);
 }
 
+bool BeatEqualizerAudioProcessor::isAlignmentEnabled(int channel) const
+{
+    const auto* enabled = channelParams[static_cast<size_t>(channel)].enabled;
+    return enabled == nullptr || enabled->load() >= 0.5f;
+}
+
+beat::exporter::ChannelSettings BeatEqualizerAudioProcessor::exportSettings(
+    int channel, float samplesPerMs, bool enabled) const
+{
+    beat::exporter::ChannelSettings settings;
+    if (!enabled)
+        return settings;
+
+    const auto& params = channelParams[static_cast<size_t>(channel)];
+    settings.delaySamples = params.delayMs != nullptr ? params.delayMs->load() * samplesPerMs
+                                                      : 0.0f;
+    settings.invert = params.polarity != nullptr
+                      && juce::roundToInt(params.polarity->load())
+                             == static_cast<int>(beat::PolarityMode::invert);
+    settings.rotatorHz = params.rotatorHz != nullptr ? params.rotatorHz->load()
+                                                    : beat::kDefaultRotatorHz;
+    settings.rotatorAmount = params.rotatorAmount != nullptr ? params.rotatorAmount->load() : 0.0f;
+    return settings;
+}
+
 juce::String BeatEqualizerAudioProcessor::exportAligned(const juce::File& file)
 {
     if (!filePlayer.hasMaterial())
@@ -675,27 +725,7 @@ juce::String BeatEqualizerAudioProcessor::exportAligned(const juce::File& file)
     settings.reserve(static_cast<size_t>(channels));
 
     for (int ch = 0; ch < channels; ++ch)
-    {
-        const auto& params = channelParams[static_cast<size_t>(ch)];
-        const bool enabled = params.enabled == nullptr || params.enabled->load() >= 0.5f;
-
-        beat::exporter::ChannelSettings channelSettings;
-        if (enabled)
-        {
-            channelSettings.delaySamples =
-                (params.delayMs != nullptr) ? params.delayMs->load() * samplesPerMs : 0.0f;
-            channelSettings.invert =
-                params.polarity != nullptr
-                && juce::roundToInt(params.polarity->load())
-                       == static_cast<int>(beat::PolarityMode::invert);
-            channelSettings.rotatorHz = (params.rotatorHz != nullptr) ? params.rotatorHz->load()
-                                                                      : beat::kDefaultRotatorHz;
-            channelSettings.rotatorAmount =
-                (params.rotatorAmount != nullptr) ? params.rotatorAmount->load() : 0.0f;
-        }
-
-        settings.push_back(channelSettings);
-    }
+        settings.push_back(exportSettings(ch, samplesPerMs, isAlignmentEnabled(ch)));
 
     juce::AudioBuffer<float> rendered;
     beat::exporter::renderAligned(filePlayer.getBuffer(), currentSampleRate, settings, rendered);
@@ -756,27 +786,11 @@ juce::String BeatEqualizerAudioProcessor::renderGlide(GlideRun& run, bool previe
 
     for (int ch = 0; ch < channels; ++ch)
     {
-        const auto& params = channelParams[static_cast<size_t>(ch)];
-        enabled[static_cast<size_t>(ch)] =
-            params.enabled == nullptr || params.enabled->load() >= 0.5f;
-
-        beat::exporter::ChannelSettings channelSettings;
-        if (enabled[static_cast<size_t>(ch)])
-        {
-            channelSettings.delaySamples =
-                (params.delayMs != nullptr) ? params.delayMs->load() * samplesPerMs : 0.0f;
-            channelSettings.invert =
-                params.polarity != nullptr
-                && juce::roundToInt(params.polarity->load())
-                       == static_cast<int>(beat::PolarityMode::invert);
-            channelSettings.rotatorHz = (params.rotatorHz != nullptr) ? params.rotatorHz->load()
-                                                                      : beat::kDefaultRotatorHz;
-            channelSettings.rotatorAmount =
-                (params.rotatorAmount != nullptr) ? params.rotatorAmount->load() : 0.0f;
-        }
-
-        maxDelay = std::max(maxDelay, channelSettings.delaySamples);
-        settings.push_back(channelSettings);
+        const bool align = isAlignmentEnabled(ch);
+        enabled[static_cast<size_t>(ch)] = align;
+        const auto channel = exportSettings(ch, samplesPerMs, align);
+        maxDelay = std::max(maxDelay, channel.delaySamples);
+        settings.push_back(channel);
     }
 
     std::vector<beat::GlideRenderer::EventDelay> events;
@@ -855,28 +869,8 @@ juce::String BeatEqualizerAudioProcessor::renderGlide(GlideRun& run, bool previe
     run.result = renderer.render(input.data(), output.data(), options, events);
     run.sampleRate = rate;
 
-    if (previewOnly)
-        return {};
-
-    beat::AllpassRotator exportRotator;
-    exportRotator.prepare(rate, channels);
-    for (int ch = 0; ch < channels; ++ch)
-    {
-        const auto& channelSettings = settings[static_cast<size_t>(ch)];
-        exportRotator.setRotation(ch, channelSettings.rotatorHz, channelSettings.rotatorAmount);
-    }
-    exportRotator.snapToTargets();
-
-    for (int ch = 0; ch < channels; ++ch)
-    {
-        const auto& channelSettings = settings[static_cast<size_t>(ch)];
-        float* samples = run.rendered.getWritePointer(ch);
-        for (int i = 0; i < renderSamples; ++i)
-        {
-            const float x = channelSettings.invert ? -samples[i] : samples[i];
-            samples[i] = exportRotator.processSample(ch, x);
-        }
-    }
+    if (!previewOnly)
+        applyExportPhase(run.rendered, rate, settings);
 
     return {};
 }
@@ -999,6 +993,87 @@ juce::String BeatEqualizerAudioProcessor::exportGlide(const juce::File& file)
         return "Could not write " + file.getFileName();
 
     glideStatus = formatGlideStatus("Glide exported " + file.getFileName(), run.result);
+    sendChangeMessage();
+    return {};
+}
+
+bool BeatEqualizerAudioProcessor::canExportCrossfade() const
+{
+    return wrapperType == wrapperType_Standalone && !isDetectBusy() && canExportGlide()
+           && detection.document.events().size() >= 2;
+}
+
+juce::String BeatEqualizerAudioProcessor::getCrossfadeStatus() const
+{
+    if (!filePlayer.hasMaterial())
+        return "Load files before exporting";
+    if (isDetectBusy())
+        return "Detecting...";
+    if (!canExportCrossfade())
+        return "Run Detect: crossfade needs at least two hits";
+
+    return crossfadeStatus.isNotEmpty() ? crossfadeStatus : "Full-strength per-hit export";
+}
+
+juce::String BeatEqualizerAudioProcessor::exportCrossfade(const juce::File& file)
+{
+    if (wrapperType != wrapperType_Standalone)
+        return "Crossfade export is only available in Standalone";
+    if (!canExportCrossfade())
+        return getCrossfadeStatus();
+
+    const auto fail = [this](juce::String error)
+    {
+        crossfadeStatus = error;
+        sendChangeMessage();
+        return error;
+    };
+
+    if (filePlayer.getFiles().contains(file))
+        return fail("Choose a destination other than a loaded source");
+    if (file.isDirectory())
+        return fail("Choose a WAV file, not a directory");
+
+    const auto& source = filePlayer.getBuffer();
+    beat::CrossfadeRenderer::Options options;
+    options.sampleRate = filePlayer.getSampleRate();
+    options.numChannels = source.getNumChannels();
+    options.numSamples = source.getNumSamples();
+
+    beat::doc::CrossfadeEditAdapterOptions planOptions;
+    planOptions.numChannels = options.numChannels;
+    const float samplesPerMs = static_cast<float>(options.sampleRate) * 0.001f;
+    std::vector<beat::exporter::ChannelSettings> settings;
+    settings.reserve(static_cast<size_t>(options.numChannels));
+    for (int ch = 0; ch < options.numChannels; ++ch)
+    {
+        const auto index = static_cast<size_t>(ch);
+        const bool enabled = isAlignmentEnabled(ch);
+        planOptions.excludedChannels[index] = !enabled;
+        settings.push_back(exportSettings(ch, samplesPerMs, enabled));
+        options.baseDelaySamples[index] = settings.back().delaySamples;
+    }
+
+    const auto plan = beat::doc::buildCrossfadeEditPlan(detection.document, planOptions);
+    if (plan.crossfadesPrepared == 0)
+        return fail("No usable crossfade joins: " + juce::String(plan.regionsSkipped) + " skipped");
+
+    juce::AudioBuffer<float> rendered(options.numChannels, options.numSamples);
+    const auto result = beat::CrossfadeRenderer {}.render(source.getArrayOfReadPointers(),
+                                                          rendered.getArrayOfWritePointers(),
+                                                          options,
+                                                          plan.editPoints);
+    if (result.crossfadesRendered == 0)
+        return fail("No crossfade joins inside the loaded clip");
+
+    applyExportPhase(rendered, options.sampleRate, settings);
+    if (!beat::exporter::writeWav(file, rendered, options.sampleRate))
+        return fail("Could not write " + file.getFileName());
+
+    const int skipped = plan.regionsConsidered - result.crossfadesRendered;
+    crossfadeStatus = "Crossfade exported: " + juce::String(result.crossfadesRendered)
+                      + " rendered, " + juce::String(skipped) + " skipped ("
+                      + file.getFileName() + ")";
     sendChangeMessage();
     return {};
 }

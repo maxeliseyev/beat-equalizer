@@ -3,6 +3,7 @@
 #include "doc/EditRegionPlan.h"
 #include "dsp/CrossfadeRenderer.h"
 
+#include <array>
 #include <vector>
 
 namespace beat::doc
@@ -12,6 +13,7 @@ struct CrossfadeEditAdapterOptions
 {
     int numChannels = 0;
     EditRegionPlanOptions regionOptions {};
+    std::array<bool, kMaxChannels> excludedChannels {};
 };
 
 struct CrossfadeEditPlan

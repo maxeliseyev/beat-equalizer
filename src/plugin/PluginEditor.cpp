@@ -22,6 +22,7 @@ constexpr int kControlsHeight = 28;
 constexpr int kAnalysisHeight = 28;
 constexpr int kSourceHeight = 22;
 constexpr int kBenchHeight = 28;
+constexpr int kBenchMinWidth = 900;
 constexpr int kBenchTransportHeight = OverviewStrip::kHeight;
 constexpr int kScopeControlsHeight = 28;
 constexpr int kTableHeaderHeight = 20;
@@ -185,6 +186,28 @@ BeatEqualizerAudioProcessorEditor::BeatEqualizerAudioProcessorEditor(BeatEqualiz
                              });
     };
 
+    crossfadeExportButton.onClick = [this]
+    {
+        const auto suggested = juce::File::getSpecialLocation(juce::File::userMusicDirectory)
+                                   .getChildFile("crossfade.wav");
+        chooser = std::make_unique<juce::FileChooser>("Export per-hit crossfade WAV",
+                                                      suggested,
+                                                      "*.wav");
+        const auto flags = juce::FileBrowserComponent::saveMode
+                           | juce::FileBrowserComponent::canSelectFiles
+                           | juce::FileBrowserComponent::warnAboutOverwriting;
+        chooser->launchAsync(flags,
+                             [this](const juce::FileChooser& browser)
+                             {
+                                 const auto file = browser.getResult();
+                                 if (file != juce::File {})
+                                 {
+                                     audioProcessor.exportCrossfade(file);
+                                     updateBench();
+                                 }
+                             });
+    };
+
     audioButton.onClick = []
     {
         if (auto* holder = juce::StandalonePluginHolder::getInstance())
@@ -194,7 +217,7 @@ BeatEqualizerAudioProcessorEditor::BeatEqualizerAudioProcessorEditor(BeatEqualiz
     detectButton.onClick = [this] { audioProcessor.requestDetect(); };
 
     for (auto* button : { &loadButton, &rewindButton, &playButton, &detectButton,
-                          &exportButton, &glideExportButton, &audioButton })
+                          &exportButton, &glideExportButton, &crossfadeExportButton, &audioButton })
     {
         addChildComponent(*button);
         button->setVisible(standalone);
@@ -242,6 +265,11 @@ BeatEqualizerAudioProcessorEditor::BeatEqualizerAudioProcessorEditor(BeatEqualiz
     benchLabel.setText("No files loaded", juce::dontSendNotification);
     addChildComponent(benchLabel);
     benchLabel.setVisible(standalone);
+
+    crossfadeStatus.setJustificationType(juce::Justification::centredLeft);
+    crossfadeStatus.setFont(juce::FontOptions(13.0f));
+    addChildComponent(crossfadeStatus);
+    crossfadeStatus.setVisible(standalone);
 
     analyzeButton.onClick = [this] { audioProcessor.requestAnalyze(); };
     addAndMakeVisible(analyzeButton);
@@ -414,9 +442,7 @@ BeatEqualizerAudioProcessorEditor::BeatEqualizerAudioProcessorEditor(BeatEqualiz
 
     // Окно растёт вниз линейно: одна строка = канал плюс его осциллограмма.
     // Ширина не зависит от числа каналов, поэтому вбок оно не разъезжается.
-    const int minWidth = 2 * kMargin
-                         + ChannelRow::controlsWidth(currentChannelTableMode(), monitorColumns)
-                         + ChannelRow::kMinScopeWidth;
+    const int minWidth = minimumWidth();
     lastActiveChannels = juce::jmax(1, activeChannelCount());
     setResizable(true, true);
     setResizeLimits(minWidth,
@@ -474,7 +500,7 @@ int BeatEqualizerAudioProcessorEditor::chromeHeight() const
         if (advanced)
             height += kGapS + kSourceHeight + kGapS + sourceDiagnosticsHeight();
 
-        height += kGapS + kBenchHeight + kGapS + kBenchTransportHeight;
+        height += 2 * (kGapS + kBenchHeight) + kGapS + kBenchTransportHeight;
     }
 
     height += kGapL;
@@ -559,14 +585,20 @@ void BeatEqualizerAudioProcessorEditor::resized()
         bench.removeFromLeft(8);
         detectButton.setBounds(bench.removeFromLeft(80));
         bench.removeFromLeft(8);
-        exportButton.setBounds(bench.removeFromLeft(140));
-        bench.removeFromLeft(8);
-        glideExportButton.setBounds(bench.removeFromLeft(140));
-        bench.removeFromLeft(8);
         audioButton.setBounds(bench.removeFromLeft(100));
         bench.removeFromLeft(12);
         deviceLabel.setBounds(bench.removeFromRight(190));
         benchLabel.setBounds(bench);
+
+        area.removeFromTop(kGapS);
+        auto exports = area.removeFromTop(kBenchHeight);
+        exportButton.setBounds(exports.removeFromLeft(140));
+        exports.removeFromLeft(kGapS);
+        glideExportButton.setBounds(exports.removeFromLeft(140));
+        exports.removeFromLeft(kGapS);
+        crossfadeExportButton.setBounds(exports.removeFromLeft(156));
+        exports.removeFromLeft(kGapL);
+        crossfadeStatus.setBounds(exports);
 
         area.removeFromTop(kGapS);
         auto transport = area.removeFromTop(kBenchTransportHeight);
@@ -764,6 +796,8 @@ void BeatEqualizerAudioProcessorEditor::updateBench()
     rewindButton.setEnabled(loaded);
     exportButton.setEnabled(loaded);
     glideExportButton.setEnabled(audioProcessor.canExportGlide());
+    crossfadeExportButton.setEnabled(audioProcessor.canExportCrossfade());
+    crossfadeStatus.setText(audioProcessor.getCrossfadeStatus(), juce::dontSendNotification);
     overview.setEnabled(loaded);
     playButton.setButtonText(player.isPlaying() ? "Pause" : "Play");
 
@@ -1005,11 +1039,17 @@ void BeatEqualizerAudioProcessorEditor::updateUiModeVisibility()
     syncBenchStatusForMode();
 }
 
+int BeatEqualizerAudioProcessorEditor::minimumWidth() const
+{
+    const int tableWidth = 2 * kMargin
+                           + ChannelRow::controlsWidth(currentChannelTableMode(), monitorColumns)
+                           + ChannelRow::kMinScopeWidth;
+    return standalone ? juce::jmax(tableWidth, kBenchMinWidth) : tableWidth;
+}
+
 void BeatEqualizerAudioProcessorEditor::updateEditorSizeForMode()
 {
-    const int minWidth = 2 * kMargin
-                         + ChannelRow::controlsWidth(currentChannelTableMode(), monitorColumns)
-                         + ChannelRow::kMinScopeWidth;
+    const int minWidth = minimumWidth();
     const int active = juce::jmax(1, activeChannelCount());
     setResizeLimits(minWidth,
                     chromeHeight() + ChannelRow::kHeight,

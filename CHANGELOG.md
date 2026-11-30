@@ -3,6 +3,14 @@
 Формат: [Keep a Changelog](https://keepachangelog.com/). Версия — semver
 `major.minor.patch`. Источник правды: файл `VERSION`. Как бампать: `docs/versioning.md`.
 
+## 0.29.0 — 2026-11-30
+
+### Added
+
+- Standalone `Export crossfade...`: после Detect можно отдельно сохранить
+  многоканальный WAV с по-ударными кроссфейдами. Статус показывает выполненные
+  и пропущенные стыки. Экспорт static и glide остался доступен.
+
 ## 0.28.4 — 2026-11-30
 
 ### Changed
