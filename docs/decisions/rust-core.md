@@ -4,6 +4,8 @@ Status: accepted
 Date: 2026-11-30
 
 Актуальная очередь PR и критерии приёмки: [план исполнения](../rust-core-execution.md).
+[Самостоятельный Rust-движок](rust-engine-target.md) — отдельное предложение;
+оно пока не меняет решение о Track B.
 Исходное исследование и карта крейтов:
 `docs/sessions/2026-11-30-rust-core-feasibility.md`.
 Прецедент в volumetric: `../beat-volumetric/docs/decisions/0002-rust-core.md`
