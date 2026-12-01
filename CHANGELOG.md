@@ -3,6 +3,13 @@
 Формат: [Keep a Changelog](https://keepachangelog.com/). Версия — semver
 `major.minor.patch`. Источник правды: файл `VERSION`. Как бампать: `docs/versioning.md`.
 
+## 0.29.2 — 2026-12-01
+
+### Changed
+
+- В протоколе YAN9 записан слуховой smoke crossfade-экспорта; вывод о
+  сравнительном преимуществе не делался. Код обработки не менялся.
+
 ## 0.29.1 — 2026-12-01
 
 ### Changed
