@@ -4,7 +4,7 @@ Updated: 2026-12-01
 Stage: 2 (редактор в standalone)
 Plan step: 7.3 — слуховой smoke YAN9; следующий 7.4 — decision model
 Branch: `docs/yan9-crossfade-listening`
-PR: draft (`docs/yan9-crossfade-listening` → `main`)
+PR: [#58, draft](https://github.com/maxeliseyev/beat-equalizer/pull/58)
 Blockers: нет для диагностического среза 7.4
 
 ## Done
