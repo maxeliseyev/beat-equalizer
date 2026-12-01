@@ -4,7 +4,7 @@ Updated: 2026-12-01
 Stage: 2 (редактор в standalone)
 Plan step: 7.4 — decision model и Advanced-диагностика
 Branch: `feat/edit-decision-diagnostics`
-PR: draft (`feat/edit-decision-diagnostics` → `main`)
+PR: [#59, draft](https://github.com/maxeliseyev/beat-equalizer/pull/59)
 Blockers: нет для диагностик
 
 ## Done
