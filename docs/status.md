@@ -2,34 +2,35 @@
 
 Updated: 2026-12-01
 Stage: 2 (редактор в standalone)
-Plan step: Track 0.2 — семантический контракт событий
-Branch: `docs/onset-event-mapping`
-PR: [#57, draft](https://github.com/maxeliseyev/beat-equalizer/pull/57)
-Blockers: для завершения 7.3 нужен вердикт инженера на слух
+Plan step: 7.3 — слуховой smoke YAN9; следующий 7.4 — decision model
+Branch: `docs/yan9-crossfade-listening`
+PR: draft (`docs/yan9-crossfade-listening` → `main`)
+Blockers: нет для диагностического среза 7.4
 
 ## Done
 
-- Шаг 7.2, Standalone `Export crossfade...`, в `main` (#55).
-- Числовая часть 7.3 в `main` (#56, `9ba4008`): 58 стыков, 0 пропущено;
-  на close-паре по медиане crossfade не улучшил static.
+- Шаг 7.2 в `main` (#55), числовой прогон 7.3 в `main` (#56).
+- Track 0.2, семантика импорта онсетов, в `main` (#57, `7da0440`).
 
 ## Now
 
-- Track 0.2 готов на ветке: [контракт импорта событий](decisions/onset-event-mapping.md),
-  без runtime-адаптера и без порта DSP. Release/Debug тесты прошли.
-  [Заметка сессии](sessions/2026-12-01-onset-event-mapping.md).
+- Результат слухового smoke записан в [протоколе YAN9](real-kit-protocol.md):
+  `yan9-crossfade.wav` «звучит чисто». Сравнительное предпочтение не заявлено;
+  Static остаётся базой для оценки выигрыша. Release и Debug тесты прошли.
+  [Заметка сессии](sessions/2026-12-01-yan9-crossfade-listening.md).
 
 ## Next
 
-- Сравнить YAN9 на слух и записать вердикт 7.3; до этого не выбирать
-  алгоритм для 7.4. Адаптер 0.3 нужен только с реальным потребителем.
+- Шаг 7.4: расчёт decision model и Advanced-диагностика, без автоматической
+  смены рендера и без подгонки порогов на YAN9.
 
 ## Resume
 
-1. `git fetch && git switch docs/onset-event-mapping`
-2. Для 7.3 — WAV из `[.real-kit-export]`; команда и указания по A/B в
-   [протоколе](real-kit-protocol.md).
+1. `git fetch && git switch docs/yan9-crossfade-listening`
+2. После merge начать 7.4 отдельной веткой по [продуктовому плану](drum-editor-plan.md#этап-2--редактор-события-и-по-ударное-выравнивание).
 
 ## Open
 
-- ADR самостоятельного Rust-движка остаётся `proposed`. Alignment-порт не начат.
+- Сравнительное A/B и другие киты нужны для утверждений о превосходстве
+  рендера, но не для реализации диагностик.
+- ADR самостоятельного Rust-движка `proposed`; alignment-порт не начат.
