@@ -3,6 +3,14 @@
 Формат: [Keep a Changelog](https://keepachangelog.com/). Версия — semver
 `major.minor.patch`. Источник правды: файл `VERSION`. Как бампать: `docs/versioning.md`.
 
+## 0.30.0 — 2026-12-01
+
+### Added
+
+- Standalone Advanced показывает кандидатов Glide / Crossfade / WSOLA needed
+  для промежутков между ударами, отдельно отмечая заблокированные переходы и
+  нехватку данных. Расчёт выполняется при Detect; выбор рендера не меняется.
+
 ## 0.29.2 — 2026-12-01
 
 ### Changed

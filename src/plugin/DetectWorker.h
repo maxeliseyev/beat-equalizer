@@ -2,12 +2,14 @@
 
 #include "doc/CrossMicMatcher.h"
 #include "doc/Document.h"
+#include "doc/EditDecisionPlan.h"
 #include "doc/SessionCalibration.h"
 #include "doc/SourceDiagnostic.h"
 #include "doc/SpectralFluxDetector.h"
 
 #include <atomic>
 #include <functional>
+#include <vector>
 
 #include <juce_audio_basics/juce_audio_basics.h>
 #include <juce_events/juce_events.h>
@@ -43,6 +45,7 @@ public:
         beat::doc::CalibrationReport calibration;
         beat::doc::MatchReport match;
         beat::doc::SourceDiagnostic source;
+        std::vector<beat::doc::EditDecision> editDecisions;
         int generation = -1;
         int from = 0;
         int length = 0;

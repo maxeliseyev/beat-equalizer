@@ -5,6 +5,7 @@ add_library(beat_dsp STATIC
     AnalysisState.cpp
     Coherence.cpp
     CrossfadeRenderer.cpp
+    EditJoinActivity.cpp
     Envelope.cpp
     Fft.cpp
     FractionalDelay.cpp

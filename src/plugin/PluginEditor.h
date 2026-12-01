@@ -42,6 +42,8 @@ public:
     int activeChannelCount() const;
     ChannelRow& getRow(int index) { return *rows[static_cast<size_t>(index)]; }
     juce::String getSourceStatusText() const { return sourceStatus.getText(); }
+    juce::String getEditDecisionText() const { return editDecisionStatus.getText(); }
+    bool isEditDecisionStatusVisible() const { return editDecisionStatus.isVisible(); }
     UiMode getUiMode() const;
     void refreshUiMode();
     bool isAdvancedChromeVisible() const { return correlometer.isVisible(); }
@@ -123,6 +125,7 @@ private:
     juce::Label deviceLabel;
     juce::Label detectStatus;
     juce::Label sourceStatus;
+    juce::Label editDecisionStatus;
     SourceDiagnosticTable sourceDiagnostics;
     std::unique_ptr<juce::FileChooser> chooser;
     bool standalone = false;
