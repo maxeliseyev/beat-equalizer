@@ -89,6 +89,7 @@ public:
     juce::String getDetectStatus() const { return detectStatus; }
     const beat::doc::SourceDiagnostic& getSourceDiagnostic() const { return detection.source; }
     juce::String getSourceDiagnosticStatus() const { return sourceDiagnosticStatus; }
+    juce::String getEditDecisionStatus() const { return editDecisionStatus; }
     // Медиана и разброс по-ударной задержки канала, сэмплы. observations = 0 —
     // событий с этим каналом нет, показывать нечего.
     struct DelaySpread
@@ -193,6 +194,7 @@ private:
     DetectWorker::Result detection;
     juce::String detectStatus { "Load bench material, then Detect" };
     juce::String sourceDiagnosticStatus { "Source: -" };
+    juce::String editDecisionStatus { "Transitions: -" };
     juce::String glideStatus { "Run Detect, then Export glide" };
     juce::String crossfadeStatus;
     juce::String analysisStatus { "Press Analyze after playing a few bars" };

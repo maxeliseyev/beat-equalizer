@@ -109,7 +109,12 @@ TEST_CASE("detect on the bench finds the hits and measures the mics")
     const auto result = run(clip);
 
     REQUIRE(result.valid);
-    CHECK(result.document.events().size() == kHits.size());
+    REQUIRE(result.document.events().size() == kHits.size());
+    REQUIRE(result.editDecisions.size() == kHits.size() - 1);
+    CHECK(std::all_of(result.editDecisions.begin(), result.editDecisions.end(), [](const auto& d)
+    {
+        return d.method == doc::EditMethod::glide;
+    }));
     CHECK(result.reference == 0);
     CHECK(result.generation == 7);
 
@@ -389,6 +394,19 @@ TEST_CASE("the same hit sits at the same place in every aligned row")
     // И хозяин удара — близкий микрофон, а не оверхед.
     CHECK(close.getMarker(0).owned);
     CHECK_FALSE(overhead.getMarker(0).owned);
+
+    CHECK_FALSE(editor->isEditDecisionStatusVisible());
+    auto* mode = processor.getParameters().getParameter("global.uiMode");
+    REQUIRE(mode != nullptr);
+    mode->setValueNotifyingHost(mode->convertTo0to1(1.0f));
+    editor->refreshUiMode();
+    CHECK(editor->isEditDecisionStatusVisible());
+    CHECK(editor->getEditDecisionText().contains("Glide 7"));
+    CHECK(editor->getEditDecisionText().contains("WSOLA needed 0"));
+
+    REQUIRE(processor.getFilePlayer().load({ file }, kRate).isEmpty());
+    editor->refreshStatus();
+    CHECK(editor->getEditDecisionText() == "Transitions: -");
 
     file.deleteFile();
 }

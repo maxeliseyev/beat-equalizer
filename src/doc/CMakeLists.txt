@@ -3,6 +3,7 @@ add_library(beat_doc STATIC
     CrossfadeEditAdapter.cpp
     DelayField.cpp
     Document.cpp
+    EditDecisionPlan.cpp
     EditLog.cpp
     EditRegionPlan.cpp
     Event.cpp

@@ -2,35 +2,36 @@
 
 Updated: 2026-12-01
 Stage: 2 (редактор в standalone)
-Plan step: 7.3 — слуховой smoke YAN9; следующий 7.4 — decision model
-Branch: `docs/yan9-crossfade-listening`
-PR: [#58, draft](https://github.com/maxeliseyev/beat-equalizer/pull/58)
-Blockers: нет для диагностического среза 7.4
+Plan step: 7.4 — decision model и Advanced-диагностика
+Branch: `feat/edit-decision-diagnostics`
+PR: draft (`feat/edit-decision-diagnostics` → `main`)
+Blockers: нет для диагностик
 
 ## Done
 
-- Шаг 7.2 в `main` (#55), числовой прогон 7.3 в `main` (#56).
-- Track 0.2, семантика импорта онсетов, в `main` (#57, `7da0440`).
+- Шаг 7.2 в `main` (#55); числовой и слуховой smoke YAN9 в `main`
+  (#56, #58 `8fd1d79`). Static остаётся базой сравнения.
+- Track 0.2 (импорт онсетов) в `main` (#57).
 
 ## Now
 
-- Результат слухового smoke записан в [протоколе YAN9](real-kit-protocol.md):
-  `yan9-crossfade.wav` «звучит чисто». Сравнительное предпочтение не заявлено;
-  Static остаётся базой для оценки выигрыша. Release и Debug тесты прошли.
-  [Заметка сессии](sessions/2026-12-01-yan9-crossfade-listening.md).
+- 7.4 готов на ветке: кандидаты для соседних событий показаны в Advanced;
+  экспорт не переключается. Release с YAN9, Debug, GUI и скрытый export-тест
+  зелёные. Release Standalone запускался.
+  [Заметка сессии](sessions/2026-12-01-edit-decision-diagnostics.md).
 
 ## Next
 
-- Шаг 7.4: расчёт decision model и Advanced-диагностика, без автоматической
-  смены рендера и без подгонки порогов на YAN9.
+- Выделить слышимый случай, где Glide/Crossfade недостаточны, прежде чем
+  запускать 7.5 (WSOLA primitive). Иначе продолжать с sidecar (8.1).
 
 ## Resume
 
-1. `git fetch && git switch docs/yan9-crossfade-listening`
-2. После merge начать 7.4 отдельной веткой по [продуктовому плану](drum-editor-plan.md#этап-2--редактор-события-и-по-ударное-выравнивание).
+1. `git fetch && git switch feat/edit-decision-diagnostics`
+2. `make test && make test-gui`; YAN9 — `[.real-kit-export]` с `BEAT_REAL_KIT_DIR`
+   по [протоколу](real-kit-protocol.md).
 
 ## Open
 
-- Сравнительное A/B и другие киты нужны для утверждений о превосходстве
-  рендера, но не для реализации диагностик.
-- ADR самостоятельного Rust-движка `proposed`; alignment-порт не начат.
+- Сравнительного A/B рендеров и gate на других китах пока нет.
+- ADR самостоятельного Rust-движка `proposed`, alignment-порт не начат.

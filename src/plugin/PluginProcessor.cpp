@@ -20,6 +20,30 @@ juce::String percent(float value)
     return juce::String(juce::roundToInt(100.0f * value)) + "%";
 }
 
+juce::String formatEditDecisionStatus(const std::vector<beat::doc::EditDecision>& decisions)
+{
+    if (decisions.empty())
+        return "Transitions: none";
+
+    int glide = 0, crossfade = 0, wsola = 0, blocked = 0, unmeasured = 0;
+    for (const auto& decision : decisions)
+    {
+        using beat::doc::EditMethod;
+        switch (decision.method)
+        {
+            case EditMethod::glide: ++glide; break;
+            case EditMethod::crossfade: ++crossfade; break;
+            case EditMethod::wsolaNeeded: ++wsola; break;
+            case EditMethod::blocked: ++blocked; break;
+            case EditMethod::unmeasured: ++unmeasured; break;
+        }
+    }
+
+    return "Transition candidates: Glide " + juce::String(glide)
+           + " | Crossfade " + juce::String(crossfade) + " | WSOLA needed " + juce::String(wsola)
+           + " | Blocked " + juce::String(blocked) + " | Unmeasured " + juce::String(unmeasured);
+}
+
 juce::String msString(double samples, double sampleRate)
 {
     return juce::String(1000.0 * samples / sampleRate, 2);
@@ -561,6 +585,8 @@ void BeatEqualizerAudioProcessor::applyDetection(DetectWorker::Result result)
 {
     detection = std::move(result);
     crossfadeStatus.clear();
+    editDecisionStatus = detection.valid ? formatEditDecisionStatus(detection.editDecisions)
+                                         : "Transitions: -";
 
     if (!detection.valid)
     {

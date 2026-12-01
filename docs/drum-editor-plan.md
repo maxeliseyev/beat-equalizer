@@ -409,7 +409,7 @@ room/OH. Комнатный микрофон можно измерять, но �
 | 7.1 | Adapter `EditRegionPlan -> CrossfadeRenderer::EditPoint` | Только мост документа к DSP и синтетический/GUI-smoke; без новой кнопки и без WSOLA |
 | 7.2 | Standalone `Export crossfade...` | После свежего Detect: WAV от общего нуля с исходной длиной, число выполненных/пропущенных стыков. Static и glide остаются отдельными путями. |
 | 7.3 | YAN9 gate для crossfade | Протокол чисел и слуховой smoke; без подгонки порогов под один кит |
-| 7.4 | Decision model `glide / crossfade / WSOLA-needed` | Только расчёт и Advanced diagnostics; ручное переопределение позже |
+| 7.4 | Decision model `glide / crossfade / WSOLA-needed` | При Detect считаются кандидаты на переходы между ударами, Advanced показывает сводку. Не переключает рендер; ручное переопределение позже. |
 | 7.5 | WSOLA primitive в `beat_dsp` | Синтетика: `strength = 0`, атака не меняется, small stretch/compress без дыр |
 | 7.6 | WSOLA на `EditRegion.body` | Offline render по decay regions; crossfade остаётся join-слоем |
 

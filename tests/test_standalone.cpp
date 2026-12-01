@@ -864,6 +864,7 @@ TEST_CASE("YAN9 export compares static, glide and crossfade on rendered WAVs",
     std::cout << "preview100: " << preview100.toStdString() << "\n";
     std::cout << "export 100: " << export100.toStdString() << "\n";
     std::cout << "crossfade: " << processor.getCrossfadeStatus().toStdString() << "\n";
+    std::cout << processor.getEditDecisionStatus().toStdString() << "\n";
 
     const auto hits = closePairHits(processor.getDetection().document, window.getNumSamples());
     REQUIRE_FALSE(hits.empty());

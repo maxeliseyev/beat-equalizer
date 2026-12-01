@@ -236,6 +236,11 @@ BeatEqualizerAudioProcessorEditor::BeatEqualizerAudioProcessorEditor(BeatEqualiz
     addChildComponent(sourceStatus);
     sourceStatus.setVisible(standalone);
 
+    editDecisionStatus.setJustificationType(juce::Justification::centredLeft);
+    editDecisionStatus.setFont(juce::FontOptions(13.0f));
+    editDecisionStatus.setColour(juce::Label::textColourId, juce::Colour(0xffc5cad3));
+    addChildComponent(editDecisionStatus);
+
     addChildComponent(sourceDiagnostics);
     sourceDiagnostics.setVisible(standalone);
 
@@ -498,7 +503,7 @@ int BeatEqualizerAudioProcessorEditor::chromeHeight() const
     if (standalone)
     {
         if (advanced)
-            height += kGapS + kSourceHeight + kGapS + sourceDiagnosticsHeight();
+            height += 2 * (kGapS + kSourceHeight) + kGapS + sourceDiagnosticsHeight();
 
         height += 2 * (kGapS + kBenchHeight) + kGapS + kBenchTransportHeight;
     }
@@ -573,6 +578,8 @@ void BeatEqualizerAudioProcessorEditor::resized()
             sourceStatus.setBounds(area.removeFromTop(kSourceHeight));
             area.removeFromTop(kGapS);
             sourceDiagnostics.setBounds(area.removeFromTop(sourceDiagnosticsHeight()));
+            area.removeFromTop(kGapS);
+            editDecisionStatus.setBounds(area.removeFromTop(kSourceHeight));
         }
 
         area.removeFromTop(kGapS);
@@ -701,6 +708,10 @@ void BeatEqualizerAudioProcessorEditor::updateDetection()
     const bool fresh = detection.valid && detection.generation == player.getGeneration();
     sourceStatus.setText(fresh ? audioProcessor.getSourceDiagnosticStatus() : "Source: -",
                          juce::dontSendNotification);
+    editDecisionStatus.setText(fresh && !audioProcessor.isDetectBusy()
+                                   ? audioProcessor.getEditDecisionStatus()
+                                   : "Transitions: -",
+                               juce::dontSendNotification);
     updateSourceDiagnostics();
     const auto& source = audioProcessor.getSourceDiagnostic();
 
@@ -1017,6 +1028,7 @@ void BeatEqualizerAudioProcessorEditor::updateUiModeVisibility()
 
     sourceStatus.setVisible(standalone && advanced);
     sourceDiagnostics.setVisible(standalone && advanced);
+    editDecisionStatus.setVisible(standalone && advanced);
     detectStatus.setVisible(standalone && advanced);
     glideStrengthLabel.setVisible(standalone && advanced);
     glideStrengthSlider.setVisible(standalone && advanced);

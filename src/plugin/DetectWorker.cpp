@@ -106,6 +106,8 @@ void DetectWorker::detect(const Request& request, Result& into)
     CrossMicMatcher matcher;
     into.match = matcher.match(into.document, pointers.data(), channels, length, match);
     into.source = buildSourceDiagnostic(into.document, into.profile, reference, channels);
+    into.editDecisions = buildEditDecisions(
+        into.document, { pointers.data(), channels, length, static_cast<double>(from) });
 
     into.generation = request.generation;
     into.from = from;
