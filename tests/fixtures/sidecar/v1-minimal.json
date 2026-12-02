@@ -1,0 +1,47 @@
+{
+  "format": "beat-equalizer-project",
+  "schemaVersion": 1,
+  "session": {
+    "sampleRateHz": 48000,
+    "lengthSamples": 24000,
+    "nextSourceId": 1,
+    "nextEventId": 0,
+    "nextEditSequence": 1
+  },
+  "sources": [
+    {
+      "id": 0,
+      "path": "stems/kit.wav",
+      "name": "Kit",
+      "sampleRateHz": 48000,
+      "channelCount": 2,
+      "lengthSamples": 24000,
+      "sessionOffsetSamples": 0,
+      "fingerprint": {
+        "algorithm": "sha256",
+        "digest": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "sizeBytes": 144044
+      }
+    }
+  ],
+  "channels": [
+    {"index": 0, "sourceId": 0, "sourceChannel": 0, "name": "Kick", "role": "close"},
+    {"index": 1, "sourceId": 0, "sourceChannel": 1, "name": "Room", "role": "room"}
+  ],
+  "analysis": null,
+  "events": [],
+  "features": [],
+  "delays": {"returnFactors": [0, 0], "rows": []},
+  "editRegions": [],
+  "editDecisions": [],
+  "editLog": [],
+  "render": {
+    "recipeVersion": 1,
+    "mode": "static",
+    "glideStrength": 1,
+    "channels": [
+      {"enabled": true, "delayMs": 0, "polarity": "automatic", "rotatorHz": 600, "rotatorAmount": 0},
+      {"enabled": true, "delayMs": 0, "polarity": "automatic", "rotatorHz": 600, "rotatorAmount": 0}
+    ]
+  }
+}
