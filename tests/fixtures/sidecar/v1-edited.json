@@ -1,0 +1,149 @@
+{
+  "format": "beat-equalizer-project",
+  "schemaVersion": 1,
+  "session": {
+    "sampleRateHz": 48000,
+    "lengthSamples": 48000,
+    "nextSourceId": 7,
+    "nextEventId": 12,
+    "nextEditSequence": 18
+  },
+  "sources": [
+    {
+      "id": 2,
+      "path": "../stems/Ближний.wav",
+      "name": "Ближний",
+      "sampleRateHz": 48000,
+      "channelCount": 1,
+      "lengthSamples": 48000,
+      "sessionOffsetSamples": 0,
+      "fingerprint": {
+        "algorithm": "sha256",
+        "digest": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "sizeBytes": 144044
+      }
+    },
+    {
+      "id": 6,
+      "path": "../stems/Room.wav",
+      "name": "Room",
+      "sampleRateHz": 48000,
+      "channelCount": 1,
+      "lengthSamples": 47000,
+      "sessionOffsetSamples": 0,
+      "fingerprint": {
+        "algorithm": "sha256",
+        "digest": "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789",
+        "sizeBytes": 141044
+      }
+    }
+  ],
+  "channels": [
+    {"index": 0, "sourceId": 2, "sourceChannel": 0, "name": "Ближний", "role": "close"},
+    {"index": 1, "sourceId": 6, "sourceChannel": 0, "name": "Room", "role": "room"}
+  ],
+  "analysis": {
+    "detector": {"name": "SpectralFluxDetector", "version": "1", "parameters": "hopMs=2.5"},
+    "referenceChannel": 0,
+    "fromSample": 0,
+    "lengthSamples": 48000
+  },
+  "events": [
+    {
+      "id": 3,
+      "timeSamples": 100.25,
+      "referenceChannel": 0,
+      "kind": "snare",
+      "confidence": 0.95,
+      "origin": "detector",
+      "observations": [
+        {
+          "channel": 0, "arrivalSamples": 100.25, "perceptualAttackSamples": 105.5,
+          "attackEndSamples": 120.25, "usefulEndSamples": 980.5,
+          "decayDbPerSecond": -84, "confidence": 0.95, "origin": "detector"
+        },
+        {
+          "channel": 1, "arrivalSamples": 112.75, "perceptualAttackSamples": 124.5,
+          "attackEndSamples": 140.75, "usefulEndSamples": 1300,
+          "decayDbPerSecond": -32, "confidence": 0.8, "origin": "detector"
+        }
+      ],
+      "energy": [1, 0.3]
+    },
+    {
+      "id": 8,
+      "timeSamples": 4000.5,
+      "referenceChannel": 0,
+      "kind": "snare",
+      "confidence": 1,
+      "origin": "user",
+      "observations": [
+        {
+          "channel": 0, "arrivalSamples": 4000.5, "perceptualAttackSamples": 4003.75,
+          "attackEndSamples": 4020.75, "usefulEndSamples": 5700.5,
+          "decayDbPerSecond": -80, "confidence": 0.98, "origin": "detector"
+        }
+      ],
+      "energy": [1, 0]
+    }
+  ],
+  "features": [
+    {
+      "sourceId": 2, "sourceChannel": 0, "kind": "spectralFlux", "variant": 0,
+      "firstSampleOffset": 480, "hopSamples": 120, "values": [0.2, 0.7, 0.01]
+    },
+    {
+      "sourceId": 6, "sourceChannel": 0, "kind": "noiseFloor", "variant": 0,
+      "firstSampleOffset": 0, "hopSamples": 120, "values": [0.0002]
+    }
+  ],
+  "delays": {
+    "returnFactors": [0, 1],
+    "rows": [
+      {"eventId": 3, "rawTdoaSamples": [0, 12.5]},
+      {"eventId": 8, "rawTdoaSamples": [0, null]}
+    ]
+  },
+  "editRegions": [
+    {
+      "previousEventId": 3,
+      "nextEventId": 8,
+      "previousProtected": {"startSample": -43.75, "endSample": 284.75},
+      "nextProtected": {"startSample": 3856.5, "endSample": 4164.75},
+      "body": {"startSample": 284.75, "endSample": 3712.5},
+      "join": {"startSample": 3712.5, "endSample": 3856.5},
+      "warpBudgetSamples": 3571.75,
+      "requestedCrossfadeSamples": 144,
+      "status": "ready"
+    }
+  ],
+  "editDecisions": [
+    {
+      "previousEventId": 3, "nextEventId": 8, "candidate": "unmeasured", "comparedChannels": 1,
+      "maxDelayChangeSamples": 12.5, "requiredSlew": 0, "joinActivity": "unmeasured"
+    }
+  ],
+  "editLog": [
+    {
+      "sequence": 13, "eventId": 8, "channel": null, "action": "movedEvent",
+      "verdict": "artistic", "proposedTimeSamples": 3992.125, "userTimeSamples": 4000.5,
+      "proposedConfidence": 0.98, "proposedKind": "snare", "userKind": "snare",
+      "detector": "SpectralFluxDetector/1"
+    },
+    {
+      "sequence": 17, "eventId": 11, "channel": null, "action": "removedEvent",
+      "verdict": "detectorWasWrong", "proposedTimeSamples": 7000.5, "userTimeSamples": null,
+      "proposedConfidence": 0.3, "proposedKind": "unknown", "userKind": null,
+      "detector": "SpectralFluxDetector/1"
+    }
+  ],
+  "render": {
+    "recipeVersion": 1,
+    "mode": "crossfade",
+    "glideStrength": 0.5,
+    "channels": [
+      {"enabled": true, "delayMs": 0.27, "polarity": "positive", "rotatorHz": 600, "rotatorAmount": 0},
+      {"enabled": true, "delayMs": 0, "polarity": "invert", "rotatorHz": 840, "rotatorAmount": 0.25}
+    ]
+  }
+}
