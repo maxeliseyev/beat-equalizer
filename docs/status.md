@@ -4,7 +4,7 @@ Updated: 2026-12-02
 Stage: 2 (редактор в standalone)
 Plan step: 8.1 — схема sidecar v1
 Branch: `feat/sidecar-schema`
-PR: draft (`feat/sidecar-schema` → `main`)
+PR: [#60, draft](https://github.com/maxeliseyev/beat-equalizer/pull/60)
 Blockers: нет для 8.1
 
 ## Done
