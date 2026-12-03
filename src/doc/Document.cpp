@@ -8,7 +8,7 @@ namespace beat::doc
 
 SourceId Document::addSource(Source source)
 {
-    source.id = nextSourceId++;
+    source.id = nextSourceId_++;
     sourceList.push_back(std::move(source));
     return sourceList.back().id;
 }
@@ -42,7 +42,7 @@ const Channel* Document::channel(int index) const
 
 EventId Document::addEvent(Event event)
 {
-    event.id = nextEventId++;
+    event.id = nextEventId_++;
 
     const auto at = std::upper_bound(eventList.begin(),
                                      eventList.end(),
@@ -102,8 +102,8 @@ void Document::clear()
     featureCache.clear();
     editLog.clear();
     detector = {};
-    nextSourceId = 0;
-    nextEventId = 0;
+    nextSourceId_ = 0;
+    nextEventId_ = 0;
 }
 
 } // namespace beat::doc

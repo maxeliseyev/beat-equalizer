@@ -1,5 +1,6 @@
 #include "PluginEditor.h"
 
+#include "doc/SidecarSerializer.h"
 #include "dsp/Constants.h"
 #include "dsp/Correlation.h"
 
@@ -208,6 +209,71 @@ BeatEqualizerAudioProcessorEditor::BeatEqualizerAudioProcessorEditor(BeatEqualiz
                              });
     };
 
+    saveProjectButton.onClick = [this]
+    {
+        const auto suggested = juce::File::getSpecialLocation(juce::File::userMusicDirectory)
+                                   .getChildFile("project.beat-equalizer.json");
+        chooser = std::make_unique<juce::FileChooser>("Save Beat Equalizer project",
+                                                      suggested,
+                                                      "*.beat-equalizer.json");
+        const auto flags = juce::FileBrowserComponent::saveMode
+                           | juce::FileBrowserComponent::canSelectFiles
+                           | juce::FileBrowserComponent::warnAboutOverwriting;
+
+        chooser->launchAsync(flags,
+                             [this](const juce::FileChooser& browser)
+                             {
+                                 const auto file = browser.getResult();
+                                 if (file == juce::File {})
+                                     return;
+
+                                 auto& doc = audioProcessor.getDetectWorker().result().document;
+                                 const auto error = beat::doc::SidecarSerializer::save(file, doc);
+                                 benchLabel.setText(error.isEmpty()
+                                                        ? "Project saved: " + file.getFileName()
+                                                        : "Save failed: " + error,
+                                                    juce::dontSendNotification);
+                             });
+    };
+
+    openProjectButton.onClick = [this]
+    {
+        chooser = std::make_unique<juce::FileChooser>("Open Beat Equalizer project",
+                                                      juce::File {},
+                                                      "*.beat-equalizer.json");
+        const auto flags = juce::FileBrowserComponent::openMode
+                           | juce::FileBrowserComponent::canSelectFiles;
+
+        chooser->launchAsync(flags,
+                             [this](const juce::FileChooser& browser)
+                             {
+                                 const auto file = browser.getResult();
+                                 if (file == juce::File {})
+                                     return;
+
+                                 beat::doc::Document doc;
+                                 const auto error = beat::doc::SidecarSerializer::load(file, doc);
+                                 if (!error.isEmpty())
+                                 {
+                                     benchLabel.setText("Open failed: " + error,
+                                                        juce::dontSendNotification);
+                                     return;
+                                 }
+
+                                 // Apply the loaded document to the processor
+                                 const auto applyError = audioProcessor.applyLoadedDocument(doc, file.getParentDirectory());
+                                 if (!applyError.isEmpty())
+                                 {
+                                     benchLabel.setText("Open failed: " + applyError,
+                                                        juce::dontSendNotification);
+                                     return;
+                                 }
+                                 updateBench();
+                                 benchLabel.setText("Project loaded: " + file.getFileName(),
+                                                    juce::dontSendNotification);
+                             });
+    };
+
     audioButton.onClick = []
     {
         if (auto* holder = juce::StandalonePluginHolder::getInstance())
@@ -217,7 +283,8 @@ BeatEqualizerAudioProcessorEditor::BeatEqualizerAudioProcessorEditor(BeatEqualiz
     detectButton.onClick = [this] { audioProcessor.requestDetect(); };
 
     for (auto* button : { &loadButton, &rewindButton, &playButton, &detectButton,
-                          &exportButton, &glideExportButton, &crossfadeExportButton, &audioButton })
+                          &exportButton, &glideExportButton, &crossfadeExportButton,
+                          &saveProjectButton, &openProjectButton, &audioButton })
     {
         addChildComponent(*button);
         button->setVisible(standalone);

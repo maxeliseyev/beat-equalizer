@@ -21,6 +21,12 @@ namespace beat::doc
 class DelayField
 {
 public:
+    struct Row
+    {
+        std::array<double, kMaxChannels> tdoa {};
+        std::array<bool, kMaxChannels> valid {};
+    };
+
     void setRaw(EventId event, int channel, double tdoaSamples);
     bool has(EventId event, int channel) const;
     double raw(EventId event, int channel) const;
@@ -38,12 +44,10 @@ public:
     void clear();
     int eventCount() const;
 
+    // Для сериализации: доступ к строкам задержек.
+    const std::map<EventId, Row>& rowsForSerialization() const { return rows; }
+
 private:
-    struct Row
-    {
-        std::array<double, kMaxChannels> tdoa {};
-        std::array<bool, kMaxChannels> valid {};
-    };
 
     const Row* find(EventId event) const;
 

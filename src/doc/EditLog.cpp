@@ -5,9 +5,16 @@ namespace beat::doc
 
 std::int64_t EditLog::append(EditEntry entry)
 {
-    entry.sequence = nextSequence++;
+    entry.sequence = nextSequence_++;
     items.push_back(std::move(entry));
     return items.back().sequence;
+}
+
+void EditLog::appendWithSequence(EditEntry entry)
+{
+    items.push_back(std::move(entry));
+    if (entry.sequence >= nextSequence_)
+        nextSequence_ = entry.sequence + 1;
 }
 
 void EditLog::clear()

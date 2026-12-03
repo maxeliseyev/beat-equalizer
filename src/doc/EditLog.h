@@ -67,9 +67,15 @@ public:
     // решения, и обучение на них портит модель, а не улучшает.
     std::vector<EditEntry> mistakes() const;
 
+    // Для сериализации: следующий sequence, который будет выдан.
+    std::int64_t nextSequence() const { return nextSequence_; }
+    // Для загрузки: установить счётчик и добавить запись с заданным sequence.
+    void setNextSequence(std::int64_t seq) { nextSequence_ = seq; }
+    void appendWithSequence(EditEntry entry);
+
 private:
     std::vector<EditEntry> items;
-    std::int64_t nextSequence = 1;
+    std::int64_t nextSequence_ = 1;
 };
 
 } // namespace beat::doc

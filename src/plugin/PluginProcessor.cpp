@@ -1161,6 +1161,44 @@ void BeatEqualizerAudioProcessor::setStateInformation(const void* data, int size
                      + juce::String(restored.reference + 1);
 }
 
+juce::String BeatEqualizerAudioProcessor::applyLoadedDocument(const beat::doc::Document& doc,
+                                                      const juce::File& sidecarDir)
+{
+    // Load audio files from the sidecar directory
+    juce::Array<juce::File> files;
+    for (const auto& src : doc.sources())
+    {
+        juce::File f = sidecarDir.getChildFile(src.path);
+        if (f.existsAsFile())
+            files.add(f);
+    }
+
+    if (files.isEmpty())
+        return "No audio files found for project";
+
+    // Load the audio files
+    const auto loadError = filePlayer.load(files, doc.sampleRate());
+    if (!loadError.isEmpty())
+        return loadError;
+
+    // Apply the detection results to the worker
+    detectWorker.publishLoadedResult(doc, detection.profile, detection.calibration,
+                                     detection.match, detection.source,
+                                     detection.editDecisions, detection.generation,
+                                     detection.from, detection.length, detection.reference,
+                                     doc.sampleRate());
+    detection = detectWorker.result();
+    detection.valid = true;
+
+    // Update UI status
+    detectStatus = "Loaded " + juce::String(doc.events().size()) + " events from project";
+    sourceDiagnosticStatus = formatSourceDiagnosticStatus(detection.source);
+    editDecisionStatus = formatEditDecisionStatus(detection.editDecisions);
+
+    sendChangeMessage();
+    return {};
+}
+
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
 {
     return new BeatEqualizerAudioProcessor();

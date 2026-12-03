@@ -115,6 +115,8 @@ private:
     juce::TextButton glideExportButton { "Export glide..." };
     juce::TextButton crossfadeExportButton { "Export crossfade..." };
     juce::TextButton audioButton { "Audio..." };
+    juce::TextButton saveProjectButton { "Save project..." };
+    juce::TextButton openProjectButton { "Open project..." };
     juce::TextButton detectButton { "Detect" };
     juce::Label glideStrengthLabel;
     juce::Slider glideStrengthSlider;

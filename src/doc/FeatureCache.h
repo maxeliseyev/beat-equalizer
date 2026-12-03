@@ -36,6 +36,8 @@ struct Feature
 class FeatureCache
 {
 public:
+    using Key = std::tuple<SourceId, int, FeatureKind, int>;
+
     const Feature* find(SourceId source,
                         int channel,
                         FeatureKind kind,
@@ -53,9 +55,10 @@ public:
     static SamplePos timeOf(const Feature& feature, int index);
     static int indexAt(const Feature& feature, SamplePos position);
 
-private:
-    using Key = std::tuple<SourceId, int, FeatureKind, int>;
+    // Для сериализации.
+    const std::map<Key, Feature>& entriesForSerialization() const { return entries; }
 
+private:
     std::map<Key, Feature> entries;
 };
 

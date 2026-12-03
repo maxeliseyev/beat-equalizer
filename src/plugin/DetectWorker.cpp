@@ -150,3 +150,32 @@ void DetectWorker::handleAsyncUpdate()
     if (onResult != nullptr)
         onResult();
 }
+
+void DetectWorker::publishLoadedResult(const beat::doc::Document& doc,
+                                       const beat::doc::SessionProfile& profile,
+                                       const beat::doc::CalibrationReport& calibration,
+                                       const beat::doc::MatchReport& match,
+                                       const beat::doc::SourceDiagnostic& source,
+                                       const std::vector<beat::doc::EditDecision>& editDecisions,
+                                       int generation, int from, int length, int reference,
+                                       double sampleRate)
+{
+    finished.document = doc;
+    finished.profile = profile;
+    finished.calibration = calibration;
+    finished.match = match;
+    finished.source = source;
+    finished.editDecisions = editDecisions;
+    finished.generation = generation;
+    finished.from = from;
+    finished.length = length;
+    finished.reference = reference;
+    finished.sampleRate = sampleRate;
+    finished.valid = true;
+
+    // Publish directly without thread
+    published = std::move(finished);
+    busy.store(false, std::memory_order_release);
+    if (onResult != nullptr)
+        onResult();
+}
