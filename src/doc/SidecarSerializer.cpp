@@ -1185,10 +1185,27 @@ juce::String SidecarSerializer::save(const juce::File& sidecarFile, const Docume
 
 juce::String SidecarSerializer::load(const juce::File& sidecarFile, Document& doc)
 {
+    // Detect schema version first
+    int version = detectSchemaVersion(sidecarFile);
+    if (version == 0)
+        return "Unsupported or unrecognized sidecar format";
+
     juce::var root;
     if (auto err = readObjectFromFile(root, sidecarFile); !err.isEmpty())
         return err;
-    return deserialize(root, doc);
+
+    // Deserialize (handles v1 format)
+    if (auto err = deserialize(root, doc); !err.isEmpty())
+        return err;
+
+    // Migrate to current version if needed
+    if (version != kCurrentSidecarSchemaVersion)
+    {
+        if (auto err = migrate(doc, version); !err.isEmpty())
+            return "Migration from v" + juce::String(version) + " failed: " + err;
+    }
+
+    return {};
 }
 
 juce::String SidecarSerializer::validate(const juce::File& sidecarFile)
@@ -1311,6 +1328,51 @@ juce::String SidecarSerializer::relink(Document& doc,
             mutableSrc->fingerprintSize = newFile.getSize();
         }
     }
+
+    return {};
+}
+
+int SidecarSerializer::detectSchemaVersion(const juce::File& sidecarFile)
+{
+    if (!sidecarFile.existsAsFile())
+        return 0;
+
+    juce::String content = sidecarFile.loadFileAsString();
+    if (content.isEmpty())
+        return 0;
+
+    juce::var root = juce::JSON::parse(content);
+    if (!root.isObject())
+        return 0;
+
+    // Check format field
+    auto fmt = root.getProperty("format", juce::var());
+    if (!fmt.isString() || fmt.toString() != kFormat)
+        return 0;
+
+    // Get schemaVersion
+    auto ver = root.getProperty("schemaVersion", juce::var());
+    if (ver.isInt() || ver.isInt64())
+    {
+        int version = static_cast<int>(ver);
+        if (version >= 1 && version <= kCurrentSidecarSchemaVersion)
+            return version;
+    }
+
+    return 0;
+}
+
+juce::String SidecarSerializer::migrate(Document& doc, int fromVersion)
+{
+    if (fromVersion == kCurrentSidecarSchemaVersion)
+        return {}; // Already current
+
+    if (fromVersion < 1 || fromVersion > kCurrentSidecarSchemaVersion)
+        return "migrate: unsupported version " + juce::String(fromVersion);
+
+    // For now, v1 is the only version, so no migration needed
+    // When v2 is added, implement migration steps here:
+    // if (fromVersion == 1) { migrateV1toV2(doc); }
 
     return {};
 }
