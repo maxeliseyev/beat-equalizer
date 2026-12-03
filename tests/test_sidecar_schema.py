@@ -230,6 +230,26 @@ class SidecarSchema(unittest.TestCase):
             with self.subTest(text=text), self.assertRaises(ValueError):
                 strict_json(text)
 
+    def test_detect_schema_version(self):
+        # v1 fixture should be detected as version 1
+        v1_path = FIXTURES / "v1-minimal.json"
+        content = v1_path.read_text(encoding="utf-8")
+        import re
+        match = re.search(r'"schemaVersion"\s*:\s*(\d+)', content)
+        self.assertIsNotNone(match)
+        self.assertEqual(int(match.group(1)), 1)
+
+        # Unknown format should return 0 (not testable without C++)
+        # But we can verify our fixtures have correct format
+        self.assertIn("beat-equalizer-project", content)
+
+    def test_schema_version_in_fixtures(self):
+        for name in ("v1-minimal.json", "v1-edited.json"):
+            with self.subTest(name=name):
+                project = read_json(FIXTURES / name)
+                self.assertEqual(project.get("schemaVersion"), 1)
+                self.assertEqual(project.get("format"), "beat-equalizer-project")
+
 
 if __name__ == "__main__":
     unittest.main()

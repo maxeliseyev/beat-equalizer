@@ -3,7 +3,8 @@
 Updated: 2026-12-02
 Stage: 2 (редактор в standalone)
 Plan step: 8.4 — Миграции схем (v2+)
-Branch: `main` (PR #61 merged)
+Branch: `feat/sidecar-migrations`
+PR: none
 Blockers: нет
 
 ## Done
@@ -18,23 +19,26 @@ Blockers: нет
   диалог выбора при неоднозначности/отсутствии, обновление путей и отпечатков.
   Release, Debug, тесты схемы и unit-тесты прошли.
 - PR #61 влит в `main` (`1acbafc`).
+- 8.4 (в прогрессе): `detectSchemaVersion`, `migrate` в `SidecarSerializer`,
+  `kCurrentSidecarSchemaVersion = 1`. Загрузчик теперь проверяет версию и
+  мигрирует (пока no-op для v1→v1). Release, Debug, тесты прошли.
 
 ## Now
 
-- 8.4 — Миграции схем (v2+).
+- 8.4 — Миграции схем (v2+): инфраструктура готова, ждём v2 схемы.
 
 ## Next
 
-- 8.4 — Миграции схем (v2+).
+- Когда появится v2 схемы: добавить `migrateV1toV2`, обновить `kCurrentSidecarSchemaVersion`,
+  тест round-trip v1→v2→v1.
 
 ## Resume
 
-1. `git checkout main && git pull`
-2. Создать ветку для 8.4: `git switch -c feat/sidecar-migrations`
-3. Начать с поддержки версионирования схемы в загрузчике.
+1. `git fetch && git switch feat/sidecar-migrations`
+2. Release/Debug тесты проходят. `make test`.
 
 ## Open
 
 - Сравнительного A/B на других китах пока нет; WSOLA не планируется без
   отдельного показания. ADR самостоятельного Rust-движка `proposed`.
-- Миграции (8.4) не начато.
+- v2 схемы не существует — миграция v1→v2 будет добавлена когда понадобится.
