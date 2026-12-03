@@ -68,6 +68,16 @@ public:
     // стенд успели перезагрузить, и считать было не по чему.
     std::function<int()> currentGeneration;
 
+    // Публиковать готовый результат (например, загруженный из sidecar).
+    void publishLoadedResult(const beat::doc::Document& doc,
+                             const beat::doc::SessionProfile& profile,
+                             const beat::doc::CalibrationReport& calibration,
+                             const beat::doc::MatchReport& match,
+                             const beat::doc::SourceDiagnostic& source,
+                             const std::vector<beat::doc::EditDecision>& editDecisions,
+                             int generation, int from, int length, int reference,
+                             double sampleRate);
+
     // Сам конвейер без потока и без message loop: калибровка, детектор,
     // сверка. Публичный, потому что проверять его надо числами, а не через
     // очередь сообщений.

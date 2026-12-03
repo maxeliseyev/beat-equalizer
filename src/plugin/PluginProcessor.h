@@ -82,6 +82,7 @@ public:
     // каналам не влезает в память (план, секция 8).
     void requestDetect();
     const DetectWorker::Result& getDetection() const { return detection; }
+    DetectWorker& getDetectWorker() { return detectWorker; }
     // Публично по той же причине, что и applyAnalysisResult: путь «результат ->
     // строки таблицы и маркеры» проверяется тестом без message loop.
     void applyDetection(DetectWorker::Result result);
@@ -100,6 +101,10 @@ public:
     };
     DelaySpread getDelaySpread(int channel) const;
     FilePlayer& getFilePlayer() { return filePlayer; }
+    // Загрузить документ из sidecar и применить к процессору.
+    // Возвращает пустую строку при успехе, иначе текст ошибки.
+    juce::String applyLoadedDocument(const beat::doc::Document& doc,
+                                     const juce::File& sidecarDir);
     // Устройство сменило частоту: материал стенда пересчитывается под неё,
     // иначе он играет с чужой скоростью. true — перезагрузили.
     bool reloadBenchForSampleRate();

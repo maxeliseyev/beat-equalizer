@@ -99,6 +99,26 @@ private:
     int sourceDiagnosticsHeight() const;
     std::array<beat::ChannelRole, beat::kMaxChannels> channelRoles() const;
 
+    struct RelinkMatchInfo
+    {
+        size_t sourceIndex = 0;
+        juce::File originalPath;
+        juce::File foundPath;
+        juce::Array<juce::File> candidates;
+        bool ambiguous = false;
+        bool missing = false;
+    };
+
+    void relinkProject();
+    void showRelinkDialog(const juce::File& sidecarFile,
+                          beat::doc::Document& doc,
+                          const std::vector<RelinkMatchInfo>& matches);
+    void relinkNextSource(const juce::File& sidecarFile,
+                          beat::doc::Document& doc,
+                          const std::vector<RelinkMatchInfo>& matches,
+                          size_t index,
+                          juce::Array<juce::File> currentPaths);
+
     BeatEqualizerAudioProcessor& audioProcessor;
 
     juce::Label title;
@@ -115,6 +135,9 @@ private:
     juce::TextButton glideExportButton { "Export glide..." };
     juce::TextButton crossfadeExportButton { "Export crossfade..." };
     juce::TextButton audioButton { "Audio..." };
+    juce::TextButton saveProjectButton { "Save project..." };
+    juce::TextButton openProjectButton { "Open project..." };
+    juce::TextButton relinkProjectButton { "Relink..." };
     juce::TextButton detectButton { "Detect" };
     juce::Label glideStrengthLabel;
     juce::Slider glideStrengthSlider;

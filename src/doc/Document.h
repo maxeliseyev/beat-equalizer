@@ -31,6 +31,7 @@ class Document
 public:
     SourceId addSource(Source source);
     const Source* source(SourceId id) const;
+    Source* source(SourceId id);
     const std::vector<Source>& sources() const { return sourceList; }
 
     // Возвращает индекс канала документа.
@@ -69,6 +70,13 @@ public:
 
     void clear();
 
+    // Для сериализации: следующий ID, который будет выдан.
+    SourceId nextSourceId() const { return nextSourceId_; }
+    EventId nextEventId() const { return nextEventId_; }
+    // Для загрузки: установить счётчики (вызывать до добавления).
+    void setNextSourceId(SourceId id) { nextSourceId_ = id; }
+    void setNextEventId(EventId id) { nextEventId_ = id; }
+
 private:
     std::vector<Source> sourceList;
     std::vector<Channel> channelList;
@@ -79,8 +87,8 @@ private:
     EditLog editLog;
     DetectorStamp detector;
 
-    SourceId nextSourceId = 0;
-    EventId nextEventId = 0;
+    SourceId nextSourceId_ = 0;
+    EventId nextEventId_ = 0;
 };
 
 } // namespace beat::doc
