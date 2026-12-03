@@ -4,7 +4,7 @@ Updated: 2026-12-02
 Stage: 2 (редактор в standalone)
 Plan step: 8.3 — Relink sidecar v1
 Branch: `feat/sidecar-schema`
-PR: [#60, draft](https://github.com/maxeliseyev/beat-equalizer/pull/60)
+PR: [#61](https://github.com/maxeliseyev/beat-equalizer/pull/61)
 Blockers: нет
 
 ## Done
