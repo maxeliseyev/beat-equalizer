@@ -31,6 +31,7 @@ class Document
 public:
     SourceId addSource(Source source);
     const Source* source(SourceId id) const;
+    Source* source(SourceId id);
     const std::vector<Source>& sources() const { return sourceList; }
 
     // Возвращает индекс канала документа.

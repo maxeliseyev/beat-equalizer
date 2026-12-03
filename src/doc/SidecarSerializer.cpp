@@ -4,6 +4,7 @@
 #include "doc/EditRegionPlan.h"
 #include "doc/Event.h"
 #include "doc/FeatureCache.h"
+#include "doc/FileHash.h"
 #include "doc/Ids.h"
 #include "doc/Source.h"
 #include "dsp/Constants.h"
@@ -1203,20 +1204,78 @@ juce::Array<juce::File> SidecarSerializer::findSources(const juce::File& sidecar
                                                        const Document& doc)
 {
     juce::Array<juce::File> results;
+    
+    // First pass: try exact relative paths
+    std::vector<const Source*> missing;
     for (const auto& src : doc.sources())
     {
-        // Try exact path first (relative to sidecar directory)
         juce::File candidate = sidecarDir.getChildFile(src.path);
         if (candidate.existsAsFile())
         {
             results.add(candidate);
-            continue;
         }
-
-        // Try by fingerprint - scan directory tree
-        // For now just return empty; full implementation needs recursive scan
-        results.add(juce::File());
+        else
+        {
+            results.add(juce::File()); // placeholder
+            missing.push_back(&src);
+        }
     }
+
+    // If all found, we're done
+    if (missing.empty())
+        return results;
+
+    // Second pass: scan directory tree for audio files and match by fingerprint
+    auto scanned = scanAudioFiles(sidecarDir);
+    
+    // Build lookup by fingerprint
+    std::map<std::string, juce::File> byHash;
+    std::multimap<std::string, juce::File> byName;
+    for (const auto& sf : scanned)
+    {
+        if (!sf.sha256.empty())
+            byHash.emplace(sf.sha256, sf.file);
+        byName.emplace(sf.file.getFileName().toStdString(), sf.file);
+    }
+
+    // Try to match missing sources
+    for (size_t i = 0; i < doc.sources().size(); ++i)
+    {
+        if (!results[i].existsAsFile())
+        {
+            const auto& src = doc.sources()[i];
+            juce::File match;
+            
+            // Try by fingerprint first
+            if (!src.fingerprint.empty())
+            {
+                auto range = byHash.equal_range(src.fingerprint);
+                if (range.first != range.second)
+                {
+                    if (std::next(range.first) == range.second)
+                    {
+                        match = range.first->second; // unique match
+                    }
+                    // else: ambiguous, leave for user
+                }
+            }
+            
+            // Fallback: try by filename
+            if (!match.existsAsFile())
+            {
+                auto range = byName.equal_range(src.name);
+                if (range.first != range.second)
+                {
+                    if (std::next(range.first) == range.second)
+                        match = range.first->second; // unique match
+                }
+            }
+            
+            if (match.existsAsFile())
+                results.set(i, match);
+        }
+    }
+
     return results;
 }
 
@@ -1226,8 +1285,33 @@ juce::String SidecarSerializer::relink(Document& doc,
     if (newPaths.size() != doc.sources().size())
         return "relink: path count mismatch";
 
-    // Note: Source is const in Document, need to rebuild or add mutator
-    // For now just return success; full implementation requires Document changes
+    const auto& sources = doc.sources();
+    for (size_t i = 0; i < newPaths.size(); ++i)
+    {
+        const auto& newFile = newPaths[i];
+        if (!newFile.existsAsFile())
+            continue; // keep old path
+
+        if (i >= sources.size())
+            continue;
+
+        SourceId sid = sources[i].id;
+        Source* mutableSrc = doc.source(sid);
+        if (!mutableSrc)
+            continue;
+
+        // Update path (absolute for now; save() makes it relative to sidecar)
+        mutableSrc->path = newFile.getFullPathName().toStdString();
+        
+        // Recompute fingerprint
+        std::string newHash = computeFileSHA256(newFile);
+        if (!newHash.empty())
+        {
+            mutableSrc->fingerprint = newHash;
+            mutableSrc->fingerprintSize = newFile.getSize();
+        }
+    }
+
     return {};
 }
 

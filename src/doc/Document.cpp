@@ -22,6 +22,15 @@ const Source* Document::source(SourceId id) const
     return it == sourceList.end() ? nullptr : &*it;
 }
 
+Source* Document::source(SourceId id)
+{
+    auto it = std::find_if(sourceList.begin(),
+                           sourceList.end(),
+                           [id](const Source& s) { return s.id == id; });
+
+    return it == sourceList.end() ? nullptr : &*it;
+}
+
 int Document::addChannel(Channel channel)
 {
     if (channelCount() >= kMaxChannels)

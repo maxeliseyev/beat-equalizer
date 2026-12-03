@@ -282,9 +282,17 @@ BeatEqualizerAudioProcessorEditor::BeatEqualizerAudioProcessorEditor(BeatEqualiz
 
     detectButton.onClick = [this] { audioProcessor.requestDetect(); };
 
+    relinkProjectButton.onClick = [this]
+    {
+        if (!standalone)
+            return;
+        relinkProject();
+    };
+
     for (auto* button : { &loadButton, &rewindButton, &playButton, &detectButton,
                           &exportButton, &glideExportButton, &crossfadeExportButton,
-                          &saveProjectButton, &openProjectButton, &audioButton })
+                          &saveProjectButton, &openProjectButton, &relinkProjectButton,
+                          &audioButton })
     {
         addChildComponent(*button);
         button->setVisible(standalone);
@@ -523,6 +531,204 @@ BeatEqualizerAudioProcessorEditor::BeatEqualizerAudioProcessorEditor(BeatEqualiz
                     chromeHeight() + beat::kMaxChannels * ChannelRow::kHeight);
     setSize(juce::jmax(minWidth, 1180), chromeHeight() + lastActiveChannels * ChannelRow::kHeight);
     startTimerHz(25);
+}
+
+struct RelinkMatchInfo
+{
+    size_t sourceIndex = 0;
+    juce::File originalPath;
+    juce::File foundPath;
+    juce::Array<juce::File> candidates;
+    bool ambiguous = false;
+    bool missing = false;
+};
+
+void BeatEqualizerAudioProcessorEditor::relinkProject()
+{
+    auto& detectWorker = audioProcessor.getDetectWorker();
+    // Get non-const document reference for relink
+    auto& doc = const_cast<beat::doc::Document&>(detectWorker.result().document);
+    
+    if (doc.sources().empty())
+    {
+        benchLabel.setText("No project loaded to relink", juce::dontSendNotification);
+        return;
+    }
+
+    // Need a sidecar file to know the project directory
+    // For now, prompt user to select the sidecar file
+    auto* fc = new juce::FileChooser("Select project file to relink",
+                                     juce::File{},
+                                     "*.beat-equalizer.json");
+    fc->launchAsync(juce::FileBrowserComponent::openMode
+                    | juce::FileBrowserComponent::canSelectFiles,
+                    [this, fc, &doc](const juce::FileChooser& browser)
+                    {
+                        const auto sidecarFile = browser.getResult();
+                        delete fc;
+                        if (sidecarFile == juce::File{})
+                            return;
+
+                        const auto sidecarDir = sidecarFile.getParentDirectory();
+                        auto found = beat::doc::SidecarSerializer::findSources(sidecarDir, doc);
+
+                        // Check for ambiguous or missing matches
+                        std::vector<RelinkMatchInfo> matches;
+                        bool hasIssues = false;
+
+                        for (size_t i = 0; i < doc.sources().size(); ++i)
+                        {
+                            RelinkMatchInfo mi;
+                            mi.sourceIndex = i;
+                            mi.originalPath = sidecarDir.getChildFile(doc.sources()[i].path);
+                            mi.foundPath = found[i];
+
+                            if (!mi.foundPath.existsAsFile())
+                            {
+                                // Try to find candidates by name
+                                const auto& src = doc.sources()[i];
+                                juce::Array<juce::File> allFiles;
+                                sidecarDir.findChildFiles(allFiles, juce::File::findFiles, true, "*");
+                                for (const auto& f : allFiles)
+                                {
+                                    if (f.getFileName() == juce::String(src.name))
+                                        mi.candidates.add(f);
+                                }
+                                if (mi.candidates.size() > 1)
+                                {
+                                    mi.ambiguous = true;
+                                    hasIssues = true;
+                                }
+                                else if (mi.candidates.size() == 1)
+                                {
+                                    mi.foundPath = mi.candidates[0];
+                                }
+                                else
+                                {
+                                    mi.missing = true;
+                                    hasIssues = true;
+                                }
+                            }
+                            matches.push_back(mi);
+                        }
+
+                        if (!hasIssues)
+                        {
+                            // All matched uniquely, apply relink
+                            juce::Array<juce::File> newPaths;
+                            for (const auto& mi : matches)
+                                newPaths.add(mi.foundPath);
+
+                            const auto error = beat::doc::SidecarSerializer::relink(doc, newPaths);
+                            if (error.isEmpty())
+                            {
+                                // Re-save the sidecar with updated paths
+                                const auto saveError = beat::doc::SidecarSerializer::save(sidecarFile, doc);
+                                if (saveError.isEmpty())
+                                {
+                                    benchLabel.setText("Relinked " + juce::String(matches.size()) + " sources", juce::dontSendNotification);
+                                }
+                                else
+                                {
+                                    benchLabel.setText("Relink saved but project save failed: " + saveError, juce::dontSendNotification);
+                                }
+                            }
+                            else
+                            {
+                                benchLabel.setText("Relink failed: " + error, juce::dontSendNotification);
+                            }
+                            return;
+                        }
+
+                        // Show dialog for ambiguous/missing files
+                        showRelinkDialog(sidecarFile, doc, matches);
+                    });
+}
+
+void BeatEqualizerAudioProcessorEditor::showRelinkDialog(
+    const juce::File& sidecarFile,
+    beat::doc::Document& doc,
+    const std::vector<RelinkMatchInfo>& matches)
+{
+    juce::String message = "Some files could not be matched automatically:\n\n";
+    for (const auto& mi : matches)
+    {
+        if (mi.ambiguous)
+            message += "• " + juce::String(doc.sources()[mi.sourceIndex].name) + ": multiple matches found\n";
+        else if (mi.missing)
+            message += "• " + juce::String(doc.sources()[mi.sourceIndex].name) + ": no match found\n";
+    }
+    message += "\nOpen file browser to select manually?";
+
+    const bool ok = juce::NativeMessageBox::showOkCancelBox(juce::AlertWindow::WarningIcon,
+                                                              "Relink Project",
+                                                              message,
+                                                              nullptr,
+                                                              nullptr);
+    if (!ok)
+        return;
+
+    // Handle one ambiguous/missing source at a time
+    relinkNextSource(sidecarFile, doc, matches, 0, {});
+}
+
+void BeatEqualizerAudioProcessorEditor::relinkNextSource(
+    const juce::File& sidecarFile,
+    beat::doc::Document& doc,
+    const std::vector<RelinkMatchInfo>& matches,
+    size_t index,
+    juce::Array<juce::File> currentPaths)
+{
+    if (index >= matches.size())
+    {
+        // All done, apply relink
+        const auto error = beat::doc::SidecarSerializer::relink(doc, currentPaths);
+        if (error.isEmpty())
+        {
+            const auto saveError = beat::doc::SidecarSerializer::save(sidecarFile, doc);
+            if (saveError.isEmpty())
+                benchLabel.setText("Relinked " + juce::String(doc.sources().size()) + " sources", juce::dontSendNotification);
+            else
+                benchLabel.setText("Relink saved but project save failed: " + saveError, juce::dontSendNotification);
+        }
+        else
+        {
+            benchLabel.setText("Relink failed: " + error, juce::dontSendNotification);
+        }
+        return;
+    }
+
+    const auto& mi = matches[index];
+    const size_t sourceIdx = mi.sourceIndex;
+    const juce::File originalDir = mi.originalPath.getParentDirectory();
+    const juce::File fallbackPath = mi.foundPath;
+    const juce::String sourceName = doc.sources()[sourceIdx].name;
+    
+    if (!mi.ambiguous && !mi.missing)
+    {
+        // This source is already matched, continue to next
+        currentPaths.add(mi.foundPath);
+        relinkNextSource(sidecarFile, doc, matches, index + 1, currentPaths);
+        return;
+    }
+
+    // Open file chooser for this source
+    auto* fc = new juce::FileChooser("Select file for " + sourceName,
+                                     originalDir,
+                                     "*.wav;*.aif;*.aiff;*.flac");
+    fc->launchAsync(juce::FileBrowserComponent::openMode
+                    | juce::FileBrowserComponent::canSelectFiles,
+                    [this, fc, &doc, &matches, sidecarFile, index, currentPaths, fallbackPath](const juce::FileChooser& browser) mutable
+                    {
+                        const auto selected = browser.getResult();
+                        delete fc;
+                        if (selected != juce::File{})
+                            currentPaths.add(selected);
+                        else
+                            currentPaths.add(fallbackPath);
+                        
+                        relinkNextSource(sidecarFile, doc, matches, index + 1, currentPaths);
+                    });
 }
 
 BeatEqualizerAudioProcessorEditor::~BeatEqualizerAudioProcessorEditor()

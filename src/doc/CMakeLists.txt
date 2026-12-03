@@ -8,6 +8,7 @@ add_library(beat_doc STATIC
     EditRegionPlan.cpp
     Event.cpp
     FeatureCache.cpp
+    FileHash.cpp
     ProtectedZone.cpp
     SessionCalibration.cpp
     SessionProfile.cpp
@@ -20,7 +21,8 @@ add_library(beat_doc STATIC
 target_link_libraries(beat_doc
     PUBLIC
         beat_dsp
-        juce::juce_core)
+        juce::juce_core
+        juce::juce_cryptography)
 
 target_include_directories(beat_doc
     PUBLIC

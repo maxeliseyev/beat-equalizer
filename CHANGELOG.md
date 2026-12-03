@@ -12,7 +12,10 @@
   fixtures и тест контракта.
 - Save/Open sidecar v1 в Standalone: кнопки Save project / Open project,
   сериализация Document, загрузка аудиофайлов, восстановление detect-результатов.
+- Relink: рекурсивный поиск файлов по SHA-256 fingerprint + имени,
+  диалог выбора при неоднозначности/отсутствии, обновление путей и отпечатков.
 - Сериализатор SidecarSerializer в `beat_doc` (без JUCE в логике, только JSON).
+- Утилита FileHash для SHA-256 и сканирования аудиофайлов.
 
 ## 0.30.0 — 2026-12-01
 
