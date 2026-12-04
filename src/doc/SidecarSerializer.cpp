@@ -148,31 +148,30 @@ juce::String validateFingerprint(const juce::var& obj)
     return {};
 }
 
-juce::String validateRelativePath(const juce::var& v)
+juce::String validateRelativePath(const juce::var& v, std::string& outPath)
 {
-    std::string p;
-    if (auto e = readString(v, "path", p); !e.isEmpty()) return e;
-    if (p.empty())
+    if (auto e = readString(v, "path", outPath); !e.isEmpty()) return e;
+    if (outPath.empty())
         return "path: empty";
     // No leading / or \, no drive letter, no control chars, no ..
-    if (p[0] == '/' || p[0] == '\\')
+    if (outPath[0] == '/' || outPath[0] == '\\')
         return "path: absolute paths not allowed";
-    if (p.size() >= 2 && p[1] == ':')
+    if (outPath.size() >= 2 && outPath[1] == ':')
         return "path: drive letters not allowed";
-    if (p.find('\0') != std::string::npos)
+    if (outPath.find('\0') != std::string::npos)
         return "path: null bytes not allowed";
-    for (char c : p)
+    for (char c : outPath)
     {
         if (static_cast<unsigned char>(c) < 0x20)
             return "path: control characters not allowed";
     }
-    if (p.find("..") != std::string::npos)
+    if (outPath.find("..") != std::string::npos)
     {
         // Allow only leading ../ segments
         size_t pos = 0;
-        while (pos < p.size() && p.substr(pos, 3) == "../")
+        while (pos < outPath.size() && outPath.substr(pos, 3) == "../")
             pos += 3;
-        if (pos != p.size() && pos != p.size() - 1)
+        if (pos != outPath.size() && pos != outPath.size() - 1)
             return "path: internal '..' not allowed";
     }
     return {};
@@ -327,7 +326,13 @@ juce::String serialize(const Document& doc, juce::var& outRoot)
     {
         juce::DynamicObject::Ptr s = new juce::DynamicObject();
         s->setProperty("sampleRateHz", doc.sampleRate());
-        s->setProperty("lengthSamples", doc.delays().rowsForSerialization().empty() ? 0 : 0);
+        int64_t sessionLength = 0;
+        for (const auto& src : doc.sources())
+            if (src.numSamples > sessionLength)
+                sessionLength = src.numSamples;
+        if (sessionLength <= 0)
+            sessionLength = 1;
+        s->setProperty("lengthSamples", sessionLength);
         s->setProperty("nextSourceId", static_cast<int64_t>(doc.nextSourceId()));
         s->setProperty("nextEventId", static_cast<int64_t>(doc.nextEventId()));
         s->setProperty("nextEditSequence", doc.log().nextSequence());
@@ -744,7 +749,7 @@ juce::String deserialize(const juce::var& root, Document& doc)
             return "duplicate source id: " + juce::String(id);
 
         std::string path;
-        if (auto e = validateRelativePath(src.getProperty("path", juce::var())); !e.isEmpty())
+        if (auto e = validateRelativePath(src.getProperty("path", juce::var()), path); !e.isEmpty())
             return "sources[" + juce::String(i) + "]." + e;
 
         std::string name;
@@ -969,7 +974,7 @@ juce::String deserialize(const juce::var& root, Document& doc)
             }
         }
 
-        doc.addEvent(e);
+        doc.addEventWithId(e);
     }
 
     // features

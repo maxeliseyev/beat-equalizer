@@ -76,6 +76,8 @@ public:
     // Для загрузки: установить счётчики (вызывать до добавления).
     void setNextSourceId(SourceId id) { nextSourceId_ = id; }
     void setNextEventId(EventId id) { nextEventId_ = id; }
+    // Для загрузки: добавить событие с заданным ID (сохраняет ID из JSON).
+    void addEventWithId(Event event);
 
 private:
     std::vector<Source> sourceList;

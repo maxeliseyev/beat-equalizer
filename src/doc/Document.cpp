@@ -63,6 +63,16 @@ EventId Document::addEvent(Event event)
     return inserted->id;
 }
 
+void Document::addEventWithId(Event event)
+{
+    const auto at = std::upper_bound(eventList.begin(),
+                                     eventList.end(),
+                                     event.timeSamples,
+                                     [](SamplePos t, const Event& e)
+                                     { return t < e.timeSamples; });
+    eventList.insert(at, std::move(event));
+}
+
 const Event* Document::event(EventId id) const
 {
     const auto it = std::find_if(eventList.begin(),
