@@ -1697,8 +1697,8 @@ TEST_CASE("the bench row only exists in Standalone")
             if (button->isVisible())
                 ++visibleButtons;
 
-    // Basic/Advanced, Analyze plus eight bench buttons (including three exports).
-    REQUIRE(visibleButtons == 11);
+    // Basic/Advanced, Analyze, Save/Open/Relink, plus eight bench buttons (including three exports).
+    REQUIRE(visibleButtons == 14);
 
     input.deleteFile();
 }

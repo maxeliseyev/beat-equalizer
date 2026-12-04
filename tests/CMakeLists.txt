@@ -26,7 +26,8 @@ add_executable(beat_tests
     test_spectral_flux_detector.cpp
     test_cross_mic_match.cpp
     test_real_kit.cpp
-    test_session_calibration.cpp)
+    test_session_calibration.cpp
+    test_sidecar_roundtrip.cpp)
 
 # beat_doc публично тянет beat_dsp: повторять его здесь — дубликат на линковке.
 target_link_libraries(beat_tests
